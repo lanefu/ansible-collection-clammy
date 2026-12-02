@@ -52,6 +52,11 @@ server={{ item }}
 address=/{{ item['name'] }}/{{ item['address'] }}
 {%   endfor %}
 {% endif %}
+{% if dnsmasq_cnames is defined and dnsmasq_cnames != [] %}
+{%   for item in dnsmasq_cnames %}
+cname={{ item['alias'] }},{{ item['target'] }}
+{%   endfor %}
+{% endif %}
 {% if dnsmasq_conditional_forwarders is defined and dnsmasq_conditional_forwarders != [] %}
 {%   for item in dnsmasq_conditional_forwarders %}
 server=/{{ item['domain'] }}/{{ item['address'] }}

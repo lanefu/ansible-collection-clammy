@@ -150,6 +150,10 @@ dnsmasq_static_addresses:
   # - address:                       192.168.202.133
   #   name:                          node1.test.com
 
+# Define local DNS CNAME aliases whose targets are known from DHCP, hosts, or
+# another dnsmasq CNAME entry.
+dnsmasq_cnames: []
+
 # Defines whether systemd-resolved service should be stopped/disabled
 dnsmasq_systemd_resolved_disable: true
 
