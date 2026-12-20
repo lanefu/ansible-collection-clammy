@@ -4,7 +4,8 @@
     that:
       - irq_affinity_devices is mapping
       - irq_affinity_devices | length > 0
-    fail_msg: An enabled IRQ affinity policy needs at least one interface mapping.
+      - irq_affinity_disable_irqbalance | bool
+    fail_msg: An enabled IRQ pinning policy needs interface mappings and explicit irqbalance opt-out.
   when: irq_affinity_enabled | bool
 
 - name: Validate IRQ affinity interface names and CPU lists
@@ -42,7 +43,9 @@
     enabled: false
     state: stopped
   become: true
-  when: irq_affinity_enabled | bool
+  when:
+    - irq_affinity_enabled | bool
+    - irq_affinity_disable_irqbalance | bool
 
 - name: Apply IRQ affinity policy and enable it at boot
   ansible.builtin.systemd_service:

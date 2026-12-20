@@ -5,10 +5,12 @@ interface names. It uses `smp_affinity_list` CPU lists and fails if an
 interface has no matching IRQ or the kernel does not accept a requested list.
 The helper retries briefly at boot while device IRQs appear.
 
-The role disables and stops `irqbalance` by default when enabled, because the
-daemon can undo explicit IRQ placement. It installs and enables a systemd
-oneshot unit and also starts it during an Ansible run. `irq_affinity_enabled`
-defaults to false, so hosts without an explicit policy remain untouched.
+The role leaves `irqbalance` alone by default. Enabling IRQ pinning requires
+the host to also explicitly set `irq_affinity_disable_irqbalance: true`; the
+role then stops and disables the daemon so it cannot undo the configured
+placement. It installs and enables a systemd oneshot unit and also starts it
+during an Ansible run. `irq_affinity_enabled` defaults to false, so hosts
+without an explicit policy retain their normal distribution behavior.
 
 ```yaml
 irq_affinity_enabled: true
@@ -16,6 +18,7 @@ irq_affinity_devices:
   wan: "3"
   lan1: "2"
   lan2: "1"
+irq_affinity_disable_irqbalance: true
 ```
 
 This role manages IRQ placement and irqbalance only. It does not change

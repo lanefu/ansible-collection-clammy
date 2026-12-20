@@ -1,2 +1,3 @@
 irq_affinity_enabled: false
 irq_affinity_devices: {}
+irq_affinity_disable_irqbalance: false
