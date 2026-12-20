@@ -16,6 +16,16 @@
   loop: "{{ cpu_performance_governor_settings | dict2items }}"
   when: cpu_performance_enabled | bool
 
+- name: Ensure CPU performance script directory exists
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  when: cpu_performance_enabled | bool
+
 - name: Install CPU performance tuning script
   ansible.builtin.template:
     src: apply_cpu_performance.sh.j2
