@@ -19,6 +19,7 @@ readme's need to be updated. please view tasks and defaults for now.
 - foomuuri -- install, configure, manage, foomuuri zone-based-firewall for nftables
 - cpu_performance -- optional systemd startup policy for a host-specific CPU governor and curve
 - irq_affinity -- optional systemd startup policy for measured network IRQ CPU placement
+- network_tuning -- optional per-interface NIC settings applied at boot and during Ansible runs
 - sanatize_armbian_defaults -- adjustments meant for armbian based systems
 - sysctl_base -- enable ip forwarding etc
 

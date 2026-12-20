@@ -1,0 +1,81 @@
+---
+- name: Validate network tuning profile
+  ansible.builtin.assert:
+    that:
+      - network_tuning_interfaces is mapping
+      - network_tuning_interfaces | length > 0
+    fail_msg: An enabled network tuning profile needs at least one interface.
+  when: network_tuning_enabled | bool
+
+- name: Validate network tuning interface names and settings
+  ansible.builtin.assert:
+    that:
+      - item.key is match('^[A-Za-z0-9_.-]+$')
+      - item.value is mapping
+      - (item.value.offloads | default({})) is mapping
+      - (item.value.rings | default({})) is mapping
+      - (item.value.coalesce | default({})) is mapping
+      - item.value.qdisc is not defined or item.value.qdisc is match('^[A-Za-z0-9_-]+$')
+      - item.value.txqueuelen is not defined or (item.value.txqueuelen | string) is match('^[1-9][0-9]*$')
+    fail_msg: Network tuning settings must use simple interface names and mappings.
+  loop: "{{ network_tuning_interfaces | dict2items }}"
+  when: network_tuning_enabled | bool
+
+- name: Validate configured offload settings
+  ansible.builtin.assert:
+    that:
+      - item.key in ['gro', 'gso', 'tso']
+      - (item.value | string | lower) in ['true', 'false', 'on', 'off']
+    fail_msg: Offload settings must use gro, gso, or tso with an on/off value.
+  loop: "{{ network_tuning_interfaces | dict2items | map(attribute='value') | map(attribute='offloads', default={}) | map('dict2items') | flatten }}"
+  when: network_tuning_enabled | bool
+
+- name: Validate configured ring sizes
+  ansible.builtin.assert:
+    that:
+      - item.key in ['rx', 'tx']
+      - (item.value | int) > 0
+      - (item.value | string) is match('^[0-9]+$')
+    fail_msg: Ring settings must use positive RX/TX frame counts.
+  loop: "{{ network_tuning_interfaces | dict2items | map(attribute='value') | map(attribute='rings', default={}) | map('dict2items') | flatten }}"
+  when: network_tuning_enabled | bool
+
+- name: Validate configured TX coalescing values
+  ansible.builtin.assert:
+    that:
+      - item.key == 'tx_usecs'
+      - (item.value | string) is match('^[0-9]+$')
+    fail_msg: Only a numeric tx_usecs coalescing setting is supported.
+  loop: "{{ network_tuning_interfaces | dict2items | map(attribute='value') | map(attribute='coalesce', default={}) | map('dict2items') | flatten }}"
+  when: network_tuning_enabled | bool
+
+- name: Install per-interface network tuning helper
+  ansible.builtin.template:
+    src: apply_network_tuning.sh.j2
+    dest: /usr/local/bin/ansible-network-tuning
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  when: network_tuning_enabled | bool
+
+- name: Install network tuning systemd unit
+  ansible.builtin.template:
+    src: network-tuning.service.j2
+    dest: /etc/systemd/system/network-tuning.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  when: network_tuning_enabled | bool
+
+- name: Apply network tuning profile and enable it at boot
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: network-tuning.service
+    enabled: true
+    state: started
+  become: true
+  when: network_tuning_enabled | bool
+  tags:
+    - network-tuning-service
