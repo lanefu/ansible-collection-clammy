@@ -63,4 +63,18 @@
         - "{{ chrony_service_name }}"
       tags:
         - "tdd"
+
+    - name: Read rendered Chrony configuration
+      ansible.builtin.slurp:
+        src: "{{ chrony_config_file }}"
+      register: chrony_rendered_config
+      tags:
+        - "tdd"
+
+    - name: Verify default configuration has no reference clock
+      ansible.builtin.assert:
+        that:
+          - "'refclock ' not in (chrony_rendered_config.content | b64decode)"
+      tags:
+        - "tdd"
 ...

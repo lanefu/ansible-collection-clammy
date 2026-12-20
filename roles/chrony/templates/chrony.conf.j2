@@ -23,6 +23,13 @@ peer {{ peer }}
 {% endfor %}
 {% endif %}
 
+{% if chrony_refclocks | length > 0 %}
+# Reference clocks
+{% for refclock in chrony_refclocks %}
+refclock {{ refclock }}
+{% endfor %}
+{% endif -%}
+
 # Drift file
 driftfile {{ chrony_config_driftfile }}
 

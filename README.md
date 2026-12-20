@@ -29,3 +29,5 @@ Huge shoutout to mrlesmithjr. His roles are awesome. I've sent tweaks back to hi
 - netplan -- mrlesmithjr's netplan roles
 - inadyn -- mivek's inadyn dynamic dns client role
 - unbound -- aruhier - unbound dns resolver role
+- chrony -- Frzk's role, vendored for collection-owned extensions such as optional GPS reference clocks
+- chrony -- frzk.chrony, vendored for collection-owned extensions such as optional GPS reference clocks

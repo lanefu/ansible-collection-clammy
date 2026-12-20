@@ -1,4 +1,6 @@
-# Ansible Role: `chrony`
+# Ansible Role: `lanefu.clammy.chrony`
+
+Vendored from [Frzk/ansible-role-chrony](https://github.com/Frzk/ansible-role-chrony) with collection-owned extensions.
 
 [![Code Linter](https://img.shields.io/github/actions/workflow/status/frzk/ansible-role-chrony/linter.yml?label=Code%20Linter)](https://github.com/Frzk/ansible-role-chrony/actions/workflows/linter.yml)
 [![Molecule](https://img.shields.io/github/actions/workflow/status/frzk/ansible-role-chrony/molecule.yml?logo=ansible&label=Molecule)](https://github.com/Frzk/ansible-role-chrony/actions/workflows/molecule.yml)
@@ -26,6 +28,7 @@ None
 | `chrony_ntp_pools`          | A list of NTP pools to use, with their options.                                | `[ 'pool.ntp.org iburst maxpoll 10' ]` |
 | `chrony_ntp_servers`        | A list of NTP servers to use, with their options.                              | `[]`                                   |
 | `chrony_ntp_peers`          | A list of NTP peers to use, with their options.                                | `[]`                                   |
+| `chrony_refclocks`          | Chrony refclock arguments, rendered as `refclock` lines. Defaults to none.      | `[]`                                   |
 | `chrony_config_file`        | Path to chrony configuration file.                                             | `/etc/chrony.conf`                     |
 | `chrony_config_logdir`      | Path to chrony logs directory.                                                 | `/var/log/chrony`                      |
 | `chrony_config_driftfile`   | Path to chrony drift file.                                                     | `/var/lib/chrony/drift`                |
@@ -33,6 +36,8 @@ None
 | `chrony_makestep_limit`     | Limit (in nb) above which chrony won't step the clock anymore, even if needed. | `10`                                   |
 | `chrony_allow`              | List of subnets allowed to access this computer as an NTP server.              | `[]`                                   |
 | `chrony_deny`               | List of subnets NOT allowed to access this computer as an NTP server.          | `[]`                                   |
+| `chrony_systemd_extra_read_write_paths` | Additional writable paths for the hardened systemd unit.         | `[]`                                   |
+| `chrony_systemd_extra_ambient_capabilities` | Additional ambient capabilities for the hardened systemd unit. | `[]`                                   |
 
 :green_book: Documentation:
 
@@ -49,7 +54,7 @@ Here is a small **example** playbook.
 - hosts: all
   become: true
   roles:
-    - role: frzk.chrony
+    - role: lanefu.clammy.chrony
       chrony_service_name: chronyd
       chrony_ntp_pools: []
       chrony_ntp_servers:
@@ -72,6 +77,21 @@ Here is a small **example** playbook.
         - 192.0.2.0/25
 ...
 ```
+Reference clocks are optional and leave the default configuration unchanged.
+For a GPSD SOCK refclock, configure the Chrony source plus the narrowly scoped
+systemd access it needs:
+
+```yaml
+chrony_refclocks:
+  - "SOCK /var/run/chrony.clk.ttyACM0.sock refid GPS offset 0.5 delay 0.1 prefer"
+chrony_systemd_extra_read_write_paths:
+  - /run
+chrony_systemd_extra_ambient_capabilities:
+  - CAP_DAC_OVERRIDE
+```
+
+Only add systemd paths and capabilities required by the selected refclock.
+
 ## Testing
 
 Testing is done by leveraging Molecule and Ansible (see [verify.yml](molecule/default/verify.yml)), through GitHub Actions and Docker containers.
