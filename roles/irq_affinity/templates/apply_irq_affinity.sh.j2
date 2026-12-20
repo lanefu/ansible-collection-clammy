@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+
+max_attempts=20
+
+apply_device_affinity() {
+    interface="$1"
+    cpu_list="$2"
+    irq_numbers=
+    attempt=0
+
+    while [ -z "$irq_numbers" ] && [ "$attempt" -lt "$max_attempts" ]; do
+        irq_numbers=$(awk -v dev="$interface" '
+            /^[[:space:]]*[0-9]+:/ {
+                irq = $1
+                sub(":$", "", irq)
+                for (field = 2; field <= NF; field++) {
+                    if ($field == dev) {
+                        print irq
+                        break
+                    }
+                }
+            }
+        ' /proc/interrupts)
+        if [ -z "$irq_numbers" ]; then
+            attempt=$((attempt + 1))
+            sleep 1
+        fi
+    done
+
+    if [ -z "$irq_numbers" ]; then
+        echo "No IRQs matched interface $interface" >&2
+        return 1
+    fi
+
+    for irq in $irq_numbers; do
+        affinity_file="/proc/irq/$irq/smp_affinity_list"
+        if [ ! -w "$affinity_file" ]; then
+            echo "IRQ $irq has no writable CPU list" >&2
+            return 1
+        fi
+        printf '%s\n' "$cpu_list" > "$affinity_file"
+        actual=$(cat "$affinity_file")
+        if [ "$actual" != "$cpu_list" ]; then
+            echo "IRQ $irq affinity readback '$actual' differs from '$cpu_list'" >&2
+            return 1
+        fi
+        printf 'IRQ %s (%s) -> CPUs %s\n' "$irq" "$interface" "$actual"
+    done
+}
+
+{% for device, cpus in irq_affinity_devices | dictsort %}
+apply_device_affinity {{ device | quote }} {{ cpus | string | quote }}
+{% endfor %}

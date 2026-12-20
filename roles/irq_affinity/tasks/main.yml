@@ -1,0 +1,54 @@
+---
+- name: Validate IRQ affinity policy
+  ansible.builtin.assert:
+    that:
+      - irq_affinity_devices is mapping
+      - irq_affinity_devices | length > 0
+    fail_msg: An enabled IRQ affinity policy needs at least one interface mapping.
+  when: irq_affinity_enabled | bool
+
+- name: Validate IRQ affinity interface names and CPU lists
+  ansible.builtin.assert:
+    that:
+      - item.key is match('^[A-Za-z0-9_.-]+$')
+      - (item.value | string) is match('^[0-9,-]+$')
+    fail_msg: IRQ affinity interface names and CPU lists must use simple values.
+  loop: "{{ irq_affinity_devices | dict2items }}"
+  when: irq_affinity_enabled | bool
+
+- name: Install IRQ affinity helper
+  ansible.builtin.template:
+    src: apply_irq_affinity.sh.j2
+    dest: /usr/local/bin/ansible-irq-affinity
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  when: irq_affinity_enabled | bool
+
+- name: Install IRQ affinity systemd unit
+  ansible.builtin.template:
+    src: irq-affinity.service.j2
+    dest: /etc/systemd/system/irq-affinity.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  when: irq_affinity_enabled | bool
+
+- name: Disable irqbalance so it cannot undo the configured affinity
+  ansible.builtin.systemd_service:
+    name: irqbalance.service
+    enabled: false
+    state: stopped
+  become: true
+  when: irq_affinity_enabled | bool
+
+- name: Apply IRQ affinity policy and enable it at boot
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: irq-affinity.service
+    enabled: true
+    state: started
+  become: true
+  when: irq_affinity_enabled | bool

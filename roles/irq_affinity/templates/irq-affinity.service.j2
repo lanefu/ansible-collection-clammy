@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply configured network IRQ CPU affinities
+After=systemd-modules-load.service systemd-udev-settle.service
+ConditionPathExists=/proc/interrupts
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ansible-irq-affinity
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

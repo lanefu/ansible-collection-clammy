@@ -1,0 +1,2 @@
+irq_affinity_enabled: false
+irq_affinity_devices: {}
