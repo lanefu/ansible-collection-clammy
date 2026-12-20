@@ -78,16 +78,14 @@ Here is a small **example** playbook.
 ...
 ```
 Reference clocks are optional and leave the default configuration unchanged.
-For a GPSD SOCK refclock, configure the Chrony source plus the narrowly scoped
-systemd access it needs:
+For a GPSD SHM refclock, configure the source plus the IPC permission override
+needed when Chrony runs under a different systemd user from GPSD:
 
 ```yaml
 chrony_refclocks:
-  - "SOCK /var/run/chrony.clk.ttyACM0.sock refid GPS offset 0.5 delay 0.1 prefer"
-chrony_systemd_extra_read_write_paths:
-  - /run
+  - "SHM 0 refid GPS precision 1e-1 offset 0.0 delay 0.2 noselect"
 chrony_systemd_extra_ambient_capabilities:
-  - CAP_DAC_OVERRIDE
+  - CAP_IPC_OWNER
 ```
 
 Only add systemd paths and capabilities required by the selected refclock.
