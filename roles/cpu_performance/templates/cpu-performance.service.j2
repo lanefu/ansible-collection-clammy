@@ -5,7 +5,7 @@ ConditionPathExistsGlob=/sys/devices/system/cpu/cpufreq/policy*/scaling_governor
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/libexec/ansible-cpu-performance
+ExecStart=/usr/local/bin/ansible-cpu-performance
 RemainAfterExit=no
 
 [Install]

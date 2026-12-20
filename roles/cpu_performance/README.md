@@ -1,8 +1,9 @@
 # CPU performance policy
 
-This role installs a small systemd oneshot service that applies a CPU
-frequency governor and optional governor-specific settings at boot. It is
-opt-in. A false `cpu_performance_enabled` leaves the host untouched.
+This role installs a small systemd oneshot service and helper script in
+`/usr/local/bin` that apply a CPU frequency governor and optional
+governor-specific settings. It is opt-in. A false
+`cpu_performance_enabled` leaves the host untouched.
 
 The service validates that the requested governor is available for every
 cpufreq policy before changing policy values. Governor-specific settings are
