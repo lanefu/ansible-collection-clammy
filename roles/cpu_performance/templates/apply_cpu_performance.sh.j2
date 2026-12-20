@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+
+governor={{ cpu_performance_governor | quote }}
+policy_root=/sys/devices/system/cpu/cpufreq
+policy_count=0
+
+# Check every policy and requested setting before changing any values.
+for policy_dir in "$policy_root"/policy*; do
+    [ -d "$policy_dir" ] || continue
+    governor_file="$policy_dir/scaling_governor"
+    available_file="$policy_dir/scaling_available_governors"
+
+    if [ ! -w "$governor_file" ] || [ ! -r "$available_file" ]; then
+        echo "CPU policy is missing readable governor data: $policy_dir" >&2
+        exit 1
+    fi
+    if ! grep -qw -- "$governor" "$available_file"; then
+        echo "Governor '$governor' is unavailable for $policy_dir" >&2
+        exit 1
+    fi
+
+    policy_count=$((policy_count + 1))
+done
+
+if [ "$policy_count" -eq 0 ]; then
+    echo "No CPU cpufreq policies were found under $policy_root" >&2
+    exit 1
+fi
+
+{% for setting, value in cpu_performance_governor_settings | dictsort %}
+setting_file="$policy_root/$governor/{{ setting }}"
+if [ ! -w "$setting_file" ]; then
+    echo "Governor setting is unavailable: $setting_file" >&2
+    exit 1
+fi
+{% endfor %}
+
+for policy_dir in "$policy_root"/policy*; do
+    [ -d "$policy_dir" ] || continue
+    printf '%s\n' "$governor" > "$policy_dir/scaling_governor"
+done
+
+{% for setting, value in cpu_performance_governor_settings | dictsort %}
+setting_file="$policy_root/$governor/{{ setting }}"
+printf '%s\n' {{ value | string | quote }} > "$setting_file"
+{% endfor %}

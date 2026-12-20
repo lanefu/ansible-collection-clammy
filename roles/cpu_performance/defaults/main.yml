@@ -1,0 +1,4 @@
+---
+cpu_performance_enabled: false
+cpu_performance_governor: ondemand
+cpu_performance_governor_settings: {}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Apply configured CPU frequency policy
+After=systemd-modules-load.service
+ConditionPathExistsGlob=/sys/devices/system/cpu/cpufreq/policy*/scaling_governor
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ansible-cpu-performance
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
