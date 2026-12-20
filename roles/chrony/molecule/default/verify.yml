@@ -77,4 +77,18 @@
           - "'refclock ' not in (chrony_rendered_config.content | b64decode)"
       tags:
         - "tdd"
+
+    - name: Check that the optional reference clock drop-in is absent by default
+      ansible.builtin.stat:
+        path: "{{ chrony_refclock_config_file }}"
+      register: chrony_refclock_config
+      tags:
+        - "tdd"
+
+    - name: Verify the optional reference clock drop-in stays disabled by default
+      ansible.builtin.assert:
+        that:
+          - "not chrony_refclock_config.stat.exists"
+      tags:
+        - "tdd"
 ...
