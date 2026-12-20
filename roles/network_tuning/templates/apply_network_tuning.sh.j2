@@ -35,7 +35,7 @@ read_tx_usecs() {
 }
 
 read_root_qdisc() {
-    tc qdisc show dev "$1" | awk '$1 == "qdisc" && $3 == "root" { print $2; exit }'
+    tc qdisc show dev "$1" | awk '$1 == "qdisc" && $4 == "root" { print $2; exit }'
 }
 
 read_txqueuelen() {

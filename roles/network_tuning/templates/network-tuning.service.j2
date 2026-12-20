@@ -1,7 +1,6 @@
 [Unit]
 Description=Apply configured per-interface network settings
 After=systemd-modules-load.service systemd-udev-settle.service systemd-networkd.service
-ConditionPathIsExecutable=/usr/sbin/ethtool
 
 [Service]
 Type=oneshot
