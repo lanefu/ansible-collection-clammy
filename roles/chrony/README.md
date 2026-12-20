@@ -29,6 +29,7 @@ None
 | `chrony_ntp_servers`        | A list of NTP servers to use, with their options.                              | `[]`                                   |
 | `chrony_ntp_peers`          | A list of NTP peers to use, with their options.                                | `[]`                                   |
 | `chrony_refclocks`          | Chrony refclock arguments, rendered as `refclock` lines. Defaults to none.      | `[]`                                   |
+| `chrony_refclock_config_file` | Refclock drop-in path; enables its parent `confdir` when refclocks are set.  | `/etc/chrony/conf.d/gps.conf`          |
 | `chrony_config_file`        | Path to chrony configuration file.                                             | `/etc/chrony.conf`                     |
 | `chrony_config_logdir`      | Path to chrony logs directory.                                                 | `/var/log/chrony`                      |
 | `chrony_config_driftfile`   | Path to chrony drift file.                                                     | `/var/lib/chrony/drift`                |
@@ -78,8 +79,8 @@ Here is a small **example** playbook.
 ...
 ```
 Reference clocks are optional and leave the default configuration unchanged.
-For a GPSD SHM refclock, configure the source plus the IPC permission override
-needed when Chrony runs under a different systemd user from GPSD:
+When configured, the role writes them to `/etc/chrony/conf.d/gps.conf` and
+adds the matching `confdir` directive. For a GPSD SHM refclock:
 
 ```yaml
 chrony_refclocks:

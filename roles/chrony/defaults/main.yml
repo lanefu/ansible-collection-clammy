@@ -6,6 +6,7 @@ chrony_ntp_pools:
 chrony_ntp_servers: []
 chrony_ntp_peers: []
 chrony_refclocks: []
+chrony_refclock_config_file: /etc/chrony/conf.d/gps.conf
 chrony_config_file: /etc/chrony.conf
 chrony_config_logdir: /var/log/chrony
 chrony_config_driftfile: /var/lib/chrony/drift

@@ -19,6 +19,9 @@
     mode: 0644
   notify: Reload systemd and restart chrony
 
+- name: Configure reference clocks
+  ansible.builtin.include_tasks: configure_refclocks.yml
+
 - name: Create systemd drop-in
   ansible.builtin.file:
     path: "/etc/systemd/system/{{ chrony_service_name }}.service.d"

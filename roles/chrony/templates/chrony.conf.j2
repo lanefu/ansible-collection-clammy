@@ -24,10 +24,8 @@ peer {{ peer }}
 {% endif %}
 
 {% if chrony_refclocks | length > 0 %}
-# Reference clocks
-{% for refclock in chrony_refclocks %}
-refclock {{ refclock }}
-{% endfor %}
+# Reference clock drop-in directory
+confdir {{ chrony_refclock_config_file | dirname }}
 {% endif -%}
 
 # Drift file
