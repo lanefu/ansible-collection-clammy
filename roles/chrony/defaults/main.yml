@@ -14,6 +14,9 @@ chrony_makestep_threshold: 1
 chrony_makestep_limit: 10
 chrony_allow: []
 chrony_deny: []
+chrony_systemd_dynamic_user: true
+chrony_systemd_user: chrony
+chrony_systemd_group: chrony
 chrony_systemd_extra_read_write_paths: []
 chrony_systemd_extra_ambient_capabilities: []
 ...

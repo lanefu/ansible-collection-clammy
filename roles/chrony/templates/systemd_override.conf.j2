@@ -4,9 +4,9 @@ Type=simple
 ExecStart=
 ExecStart={{ chrony_service_executable }} -f {{ chrony_config_file }} -U
 
-DynamicUser=true
-User=chrony
-Group=chrony
+DynamicUser={{ chrony_systemd_dynamic_user | lower }}
+User={{ chrony_systemd_user }}
+Group={{ chrony_systemd_group }}
 
 RuntimeDirectory=chrony
 RuntimeDirectoryMode=0770

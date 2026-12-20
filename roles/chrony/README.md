@@ -37,6 +37,9 @@ None
 | `chrony_makestep_limit`     | Limit (in nb) above which chrony won't step the clock anymore, even if needed. | `10`                                   |
 | `chrony_allow`              | List of subnets allowed to access this computer as an NTP server.              | `[]`                                   |
 | `chrony_deny`               | List of subnets NOT allowed to access this computer as an NTP server.          | `[]`                                   |
+| `chrony_systemd_dynamic_user` | Run Chrony with a systemd dynamic user. Disable this when the command socket requires a package-managed static account. | `true` |
+| `chrony_systemd_user` | User used by the hardened systemd service.                              | `chrony` |
+| `chrony_systemd_group` | Group used by the hardened systemd service.                              | `chrony` |
 | `chrony_systemd_extra_read_write_paths` | Additional writable paths for the hardened systemd unit.         | `[]`                                   |
 | `chrony_systemd_extra_ambient_capabilities` | Additional ambient capabilities for the hardened systemd unit. | `[]`                                   |
 
