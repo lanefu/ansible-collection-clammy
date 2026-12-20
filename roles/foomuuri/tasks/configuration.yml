@@ -66,3 +66,6 @@
   notify:
     - validate foomuuri configuration 
     - reload foomuuri service
+
+- name: Manage raw nftables drop-ins
+  ansible.builtin.include_tasks: raw_nft_files.yml

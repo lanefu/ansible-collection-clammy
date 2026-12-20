@@ -7,6 +7,12 @@ foomuuri_apt_packages:
 
 foomuuri_conf_dir: "/etc/foomuuri"
 
+# Raw nftables drop-ins are unmanaged unless a host declares them here.
+foomuuri_raw_nft_files: []
+foomuuri_raw_nft_file_owner: root
+foomuuri_raw_nft_file_group: root
+foomuuri_raw_nft_file_mode: "0600"
+
 # allow ansible to start firewall
 foomuuri_start_allowed: no
 

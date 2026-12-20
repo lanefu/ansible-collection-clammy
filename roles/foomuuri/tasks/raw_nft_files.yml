@@ -1,0 +1,57 @@
+---
+- name: Validate raw nftables drop-in definitions
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.name is defined
+      - item.name | default('') is string
+      - item.name | default('') is match('^[A-Za-z0-9_.-]+[.]nft$')
+      - (item.state | default('present')) in ['present', 'absent']
+      - >-
+        (item.state | default('present')) == 'absent' or
+        (item.content is defined and item.content is string and
+         item.content | length > 0)
+    fail_msg: >-
+      Each Foomuuri raw nft file needs a safe .nft filename and either a
+      content value or state: absent.
+  loop: "{{ foomuuri_raw_nft_files }}"
+  loop_control:
+    label: "{{ item.name | default('invalid entry') }}"
+
+- name: Validate raw nftables drop-in names are unique
+  ansible.builtin.assert:
+    that:
+      - >-
+        foomuuri_raw_nft_files | map(attribute='name') | list | unique | length ==
+        foomuuri_raw_nft_files | length
+    fail_msg: Foomuuri raw nft drop-in names must be unique.
+
+- name: Render raw nftables drop-ins
+  ansible.builtin.template:
+    src: ../templates/raw_nft_file.nft.j2
+    dest: "{{ foomuuri_conf_dir }}/{{ item.name }}"
+    owner: "{{ foomuuri_raw_nft_file_owner }}"
+    group: "{{ foomuuri_raw_nft_file_group }}"
+    mode: "{{ foomuuri_raw_nft_file_mode }}"
+  vars:
+    foomuuri_raw_nft_file_content: "{{ item.content }}"
+  loop: "{{ foomuuri_raw_nft_files }}"
+  loop_control:
+    label: "{{ item.name }}"
+    loop_var: item
+  when: (item.state | default('present')) == 'present'
+  notify:
+    - validate foomuuri configuration
+    - reload foomuuri service
+
+- name: Remove raw nftables drop-ins marked absent
+  ansible.builtin.file:
+    path: "{{ foomuuri_conf_dir }}/{{ item.name }}"
+    state: absent
+  loop: "{{ foomuuri_raw_nft_files }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: (item.state | default('present')) == 'absent'
+  notify:
+    - validate foomuuri configuration
+    - reload foomuuri service

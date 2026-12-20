@@ -1,0 +1,80 @@
+---
+- name: Test managed raw nftables drop-ins
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars:
+    foomuuri_conf_dir: /tmp/foomuuri-raw-nft-role-test
+    foomuuri_raw_nft_file_owner: "{{ ansible_user_id }}"
+    foomuuri_raw_nft_file_group: "{{ ansible_user_gid }}"
+    foomuuri_raw_nft_file_mode: "0600"
+    foomuuri_raw_nft_files:
+      - name: test-raw.nft
+        content: |
+          # Rendered from the Foomuuri role raw nft file test.
+          table inet test_raw_nft {
+              chain test_chain {
+                  type filter hook forward priority 0; policy accept;
+              }
+          }
+  tasks:
+    - name: Remove any previous test output
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ foomuuri_conf_dir }}"
+
+    - name: Create test configuration directory
+      ansible.builtin.file:
+        path: "{{ foomuuri_conf_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Exercise raw nft file tasks
+      ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
+
+    - name: Read rendered test file
+      ansible.builtin.slurp:
+        src: "{{ foomuuri_conf_dir }}/test-raw.nft"
+      register: rendered_file
+
+    - name: Verify raw nft template was rendered
+      ansible.builtin.assert:
+        that:
+          - "'table inet test_raw_nft' in (rendered_file.content | b64decode)"
+          - rendered_file.source == foomuuri_conf_dir ~ '/test-raw.nft'
+
+    - name: Mark the test file for removal
+      ansible.builtin.set_fact:
+        foomuuri_raw_nft_files:
+          - name: test-raw.nft
+            state: absent
+
+    - name: Exercise explicit raw nft file removal
+      ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
+
+    - name: Verify the file was removed
+      ansible.builtin.stat:
+        path: "{{ foomuuri_conf_dir }}/test-raw.nft"
+      register: removed_file
+
+    - name: Assert explicit removal succeeded
+      ansible.builtin.assert:
+        that:
+          - not removed_file.stat.exists
+
+    - name: Remove test configuration directory
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ foomuuri_conf_dir }}"
+  handlers:
+    - name: validate foomuuri configuration
+      ansible.builtin.debug:
+        msg: Validation handler stub for local role test.
+
+    - name: reload foomuuri service
+      ansible.builtin.debug:
+        msg: Reload handler stub for local role test.
