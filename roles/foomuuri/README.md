@@ -19,6 +19,10 @@ foomuuri_raw_nft_files:
           hook ingress priority 0
           devices = { wan, lan1, lan2, bond0 }
       }
+      chain fastpath_setup {
+          type filter hook forward priority 1; policy accept;
+          ct state established ip protocol { tcp, udp } counter flow add @router_ft
+      }
   - name: mss-clamp.nft
     content: |
       chain forwarded_mss_clamp {
