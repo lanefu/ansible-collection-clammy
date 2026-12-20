@@ -36,10 +36,11 @@
   become: true
   when: cpu_performance_enabled | bool
 
-- name: Reload systemd and enable CPU performance tuning at boot
+- name: Apply CPU performance policy and enable it at boot
   ansible.builtin.systemd_service:
     daemon_reload: true
     name: cpu-performance.service
     enabled: true
+    state: started
   become: true
   when: cpu_performance_enabled | bool

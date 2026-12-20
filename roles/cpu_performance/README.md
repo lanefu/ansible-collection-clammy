@@ -7,9 +7,9 @@ opt-in. A false `cpu_performance_enabled` leaves the host untouched.
 The service validates that the requested governor is available for every
 cpufreq policy before changing policy values. Governor-specific settings are
 written under `/sys/devices/system/cpu/cpufreq/<governor>/` after policies are
-set. The role enables `cpu-performance.service` but does not start it during an
-Ansible run, so adding the role does not change the live CPU policy
-immediately.
+set. The role enables and starts `cpu-performance.service` during an Ansible
+run. The oneshot exits back to inactive after applying the settings, so a
+later Ansible run reapplies them. The same unit applies the policy at boot.
 
 ## Variables
 
