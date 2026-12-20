@@ -5,6 +5,50 @@ command -v ethtool >/dev/null
 command -v ip >/dev/null
 command -v tc >/dev/null
 
+read_ring() {
+    ethtool -g "$1" | awk -F: -v requested="$2" '
+        /^Current hardware settings:/ { current = 1; next }
+        current && $1 ~ ("^[[:space:]]*" requested "[[:space:]]*$") {
+            gsub(/[[:space:]]/, "", $2); print $2; exit
+        }
+    '
+}
+
+read_offload() {
+    ethtool -k "$1" | awk -F: -v feature="$2" '
+        $1 == feature {
+            state = $2
+            sub(/^[[:space:]]+/, "", state)
+            sub(/[[:space:]].*$/, "", state)
+            print state
+            exit
+        }
+    '
+}
+
+read_tx_usecs() {
+    ethtool -c "$1" | awk -F: '
+        $1 ~ /^[[:space:]]*tx-usecs[[:space:]]*$/ {
+            gsub(/[[:space:]]/, "", $2); print $2; exit
+        }
+    '
+}
+
+read_root_qdisc() {
+    tc qdisc show dev "$1" | awk '$1 == "qdisc" && $3 == "root" { print $2; exit }'
+}
+
+read_txqueuelen() {
+    ip -o link show dev "$1" | awk '
+        { for (field = 1; field < NF; field++) if ($field == "qlen") {
+            value = $(field + 1)
+            gsub(/[^0-9]/, "", value)
+            print value
+            exit
+        } }
+    '
+}
+
 apply_interface() {
     interface="$1"
     rx_ring="$2"
@@ -15,36 +59,34 @@ apply_interface() {
     txqueuelen="$7"
 
     if [ -n "$rx_ring" ] || [ -n "$tx_ring" ]; then
-        ring_state=$(ethtool -g "$interface")
         if [ -n "$rx_ring" ]; then
-            current_rx=$(printf '%s\n' "$ring_state" | awk -F: '
-                /^Current hardware settings:/ { current = 1; next }
-                current && $1 ~ /^[[:space:]]*RX[[:space:]]*$/ {
-                    gsub(/[[:space:]]/, "", $2); print $2; exit
-                }
-            ')
+            current_rx=$(read_ring "$interface" RX)
             if [ -z "$current_rx" ]; then
                 echo "Could not read current RX ring for $interface" >&2
                 return 1
             fi
             if [ "$current_rx" != "$rx_ring" ]; then
                 ethtool -G "$interface" rx "$rx_ring"
+                current_rx=$(read_ring "$interface" RX)
+            fi
+            if [ "$current_rx" != "$rx_ring" ]; then
+                echo "RX ring on $interface is '$current_rx', expected '$rx_ring'" >&2
+                return 1
             fi
         fi
         if [ -n "$tx_ring" ]; then
-            ring_state=$(ethtool -g "$interface")
-            current_tx=$(printf '%s\n' "$ring_state" | awk -F: '
-                /^Current hardware settings:/ { current = 1; next }
-                current && $1 ~ /^[[:space:]]*TX[[:space:]]*$/ {
-                    gsub(/[[:space:]]/, "", $2); print $2; exit
-                }
-            ')
+            current_tx=$(read_ring "$interface" TX)
             if [ -z "$current_tx" ]; then
                 echo "Could not read current TX ring for $interface" >&2
                 return 1
             fi
             if [ "$current_tx" != "$tx_ring" ]; then
                 ethtool -G "$interface" tx "$tx_ring"
+                current_tx=$(read_ring "$interface" TX)
+            fi
+            if [ "$current_tx" != "$tx_ring" ]; then
+                echo "TX ring on $interface is '$current_tx', expected '$tx_ring'" >&2
+                return 1
             fi
         fi
     fi
@@ -60,9 +102,7 @@ apply_interface() {
             tso) readback_feature=tcp-segmentation-offload ;;
             *) echo "Unsupported offload $feature on $interface" >&2; return 1 ;;
         esac
-        current=$(ethtool -k "$interface" | awk -F: -v feature="$readback_feature" '
-            $1 == feature { split($2, value, /[[:space:]]+/); print value[1]; exit }
-        ')
+        current=$(read_offload "$interface" "$readback_feature")
         if [ -z "$current" ]; then
             echo "Could not read $readback_feature on $interface" >&2
             return 1
@@ -70,9 +110,7 @@ apply_interface() {
         if [ "$current" != "$desired" ]; then
             ethtool -K "$interface" "$feature" "$desired"
         fi
-        current=$(ethtool -k "$interface" | awk -F: -v feature="$readback_feature" '
-            $1 == feature { split($2, value, /[[:space:]]+/); print value[1]; exit }
-        ')
+        current=$(read_offload "$interface" "$readback_feature")
         if [ "$current" != "$desired" ]; then
             echo "$readback_feature on $interface is '$current', expected '$desired'" >&2
             return 1
@@ -80,11 +118,7 @@ apply_interface() {
     done
 
     if [ -n "$tx_usecs" ]; then
-        current=$(ethtool -c "$interface" | awk -F: '
-            $1 ~ /^[[:space:]]*tx-usecs[[:space:]]*$/ {
-                gsub(/[[:space:]]/, "", $2); print $2; exit
-            }
-        ')
+        current=$(read_tx_usecs "$interface")
         if [ -z "$current" ]; then
             echo "Could not read TX coalescing for $interface" >&2
             return 1
@@ -92,11 +126,7 @@ apply_interface() {
         if [ "$current" != "$tx_usecs" ]; then
             ethtool -C "$interface" tx-usecs "$tx_usecs"
         fi
-        current=$(ethtool -c "$interface" | awk -F: '
-            $1 ~ /^[[:space:]]*tx-usecs[[:space:]]*$/ {
-                gsub(/[[:space:]]/, "", $2); print $2; exit
-            }
-        ')
+        current=$(read_tx_usecs "$interface")
         if [ "$current" != "$tx_usecs" ]; then
             echo "TX coalescing on $interface is '$current', expected '$tx_usecs'" >&2
             return 1
@@ -104,16 +134,26 @@ apply_interface() {
     fi
 
     if [ -n "$qdisc" ]; then
-        current=$(tc qdisc show dev "$interface" | awk '$1 == "qdisc" && $3 == "root" { print $2; exit }')
+        current=$(read_root_qdisc "$interface")
         if [ "$current" != "$qdisc" ]; then
             tc qdisc replace dev "$interface" root "$qdisc"
+            current=$(read_root_qdisc "$interface")
+        fi
+        if [ "$current" != "$qdisc" ]; then
+            echo "Root qdisc on $interface is '$current', expected '$qdisc'" >&2
+            return 1
         fi
     fi
 
     if [ -n "$txqueuelen" ]; then
-        current=$(ip -o link show dev "$interface" | sed -n 's/.* qlen \([0-9][0-9]*\)$/\1/p')
+        current=$(read_txqueuelen "$interface")
         if [ "$current" != "$txqueuelen" ]; then
             ip link set dev "$interface" txqueuelen "$txqueuelen"
+            current=$(read_txqueuelen "$interface")
+        fi
+        if [ "$current" != "$txqueuelen" ]; then
+            echo "Transmit queue length on $interface is '$current', expected '$txqueuelen'" >&2
+            return 1
         fi
     fi
 
