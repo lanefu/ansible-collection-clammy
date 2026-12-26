@@ -29,6 +29,15 @@ dnsmasq_custom_domains:
 
 dnsmasq_dhcp_boot: "pxelinux.0,{{ inventory_hostname }},{{ dnsmasq_pri_bind_address }}"
 
+# Optional ARM64 UEFI/iPXE network boot profile. A DHCP reservation must
+# explicitly select boot_profile: tinkerbell. Empty by default.
+dnsmasq_tinkerbell_boot: {}
+# interface: provisioning
+# tftp_server: 192.0.2.10
+# boot_file: snp-arm64.efi
+# script_url: http://192.0.2.10:7080/ipxe/script/auto.ipxe
+
+
 # Define static ip reservations
 dnsmasq_dhcp_host_reservations:
   []
@@ -38,6 +47,8 @@ dnsmasq_dhcp_host_reservations:
   #     - "11:22:33:44:55:66" # Multiple MAC addresses may be assigned
   #     # - "12:34:56:78:90:12"
   #   name:                          fred
+  #   boot_profile:                  tinkerbell # Optional persistent PXE eligibility
+  #   ignore_client_id:              true       # Optional MAC-only lease identity
 
 # Define DHCP options to set
 dnsmasq_dhcp_options:

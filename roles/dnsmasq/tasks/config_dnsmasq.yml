@@ -14,6 +14,12 @@
   ansible.builtin.template:
     src: etc/dnsmasq.conf.j2
     dest: /etc/dnsmasq.conf
+    validate: >-
+      {{ '/usr/sbin/dnsmasq --test --conf-file=%s'
+         if (dnsmasq_enable_dhcp | bool and
+             (dnsmasq_dhcp_host_reservations | default([]) | selectattr('boot_profile', 'defined')
+              | selectattr('boot_profile', 'equalto', 'tinkerbell') | list | length > 0))
+         else omit }}
     owner: root
     group: root
     mode: u=rw,g=r,o=r

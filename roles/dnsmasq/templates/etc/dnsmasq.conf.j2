@@ -68,10 +68,22 @@ tftp-root={{ dnsmasq_tftpboot_dir }}
 {% endif %}
 {% if dnsmasq_enable_dhcp %}
 dhcp-client-update
+{%   set tinkerbell_hosts = dnsmasq_dhcp_host_reservations | default([]) | selectattr('boot_profile', 'defined') | selectattr('boot_profile', 'equalto', 'tinkerbell') | list %}
+{%   if tinkerbell_hosts %}
+dhcp-match=set:arm64efi,option:client-arch,11
+dhcp-userclass=set:tink-ipxe,Tinkerbell
+dhcp-userclass=set:tink-ipxe,iPXE
+tag-if=set:tink-first,tag:{{ dnsmasq_tinkerbell_boot.interface | mandatory }},tag:tink-client,tag:arm64efi,tag:!tink-ipxe
+tag-if=set:tink-second,tag:{{ dnsmasq_tinkerbell_boot.interface | mandatory }},tag:tink-client,tag:arm64efi,tag:tink-ipxe
+dhcp-boot=tag:tink-first,{{ dnsmasq_tinkerbell_boot.boot_file | mandatory }},,{{ dnsmasq_tinkerbell_boot.tftp_server | mandatory }}
+dhcp-boot=tag:tink-second,{{ dnsmasq_tinkerbell_boot.script_url | mandatory }}
+dhcp-boot=tag:!tink-first,tag:!tink-second,{{ dnsmasq_dhcp_boot }}
+{%   else %}
 dhcp-boot={{ dnsmasq_dhcp_boot }}
+{%   endif %}
 {%   if dnsmasq_dhcp_host_reservations is defined and dnsmasq_dhcp_host_reservations != [] %}
 {%     for item in dnsmasq_dhcp_host_reservations %}
-dhcp-host={{ item['mac_address']|join(',') }}{% if item['name'] is defined %},{{ item['name'] }}{% endif %}{% if item['address'] is defined %},{{ item['address'] }}{% endif %}{% if item['lease_time'] is defined %},{{ item['lease_time'] }}{% endif %}
+dhcp-host={{ item['mac_address']|join(',') }}{% if item['boot_profile'] | default('') == 'tinkerbell' %},set:tink-client{% endif %}{% if item['ignore_client_id'] | default(false) | bool %},id:*{% endif %}{% if item['name'] is defined %},{{ item['name'] }}{% endif %}{% if item['address'] is defined %},{{ item['address'] }}{% endif %}{% if item['lease_time'] is defined %},{{ item['lease_time'] }}{% endif %}
 
 {%     endfor %}
 {%   endif %}
