@@ -32,7 +32,7 @@ dnsmasq_dhcp_boot: "pxelinux.0,{{ inventory_hostname }},{{ dnsmasq_pri_bind_addr
 # Optional ARM64 UEFI/iPXE network boot profile. A DHCP reservation must
 # explicitly select boot_profile: tinkerbell. Empty by default.
 dnsmasq_tinkerbell_boot: {}
-# interface: provisioning
+# interface: provisioning  # Default interface for enrolled reservations
 # tftp_server: 192.0.2.10
 # boot_file: snp-arm64.efi
 # script_url: http://192.0.2.10:7080/ipxe/script/auto.ipxe
@@ -48,6 +48,7 @@ dnsmasq_dhcp_host_reservations:
   #     # - "12:34:56:78:90:12"
   #   name:                          fred
   #   boot_profile:                  tinkerbell # Optional persistent PXE eligibility
+  #   boot_interface:                ethernet   # Optional per-host interface override
   #   ignore_client_id:              true       # Optional MAC-only lease identity
 
 # Define DHCP options to set
