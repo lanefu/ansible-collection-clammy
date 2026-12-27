@@ -43,7 +43,7 @@ def matches(condition, tags):
     return condition in tags
 
 
-def boot_for(config, mac, interface, arch, userclass):
+def boot_for(config, mac, interface, arch, userclass, vendorclass=""):
     """Evaluate the rendered rules' tag predicates as an offline regression check."""
     tags = {interface}
     lines = config.splitlines()
@@ -55,6 +55,10 @@ def boot_for(config, mac, interface, arch, userclass):
         elif line.startswith('dhcp-match='):
             tag, option, value = line.split('=', 1)[1].split(',')
             if option == 'option:client-arch' and str(arch) == value:
+                tags.add(tag[4:])
+        elif line.startswith('dhcp-vendorclass='):
+            tag, value = line.split('=', 1)[1].split(',')
+            if value in vendorclass:
                 tags.add(tag[4:])
         elif line.startswith('dhcp-userclass='):
             tag, value = line.split('=', 1)[1].split(',')
@@ -106,13 +110,25 @@ class TinkerbellConfig(unittest.TestCase):
                 self.assertEqual(boot_for(config, mac, interface, arch, userclass), [expected])
         self.assertEqual(boot_for(render(RESERVATION, PROFILE), MAC, 'provisioning', 11, 'iPXE'), [BOOT])
 
+    def test_native_uboot_pxe_opt_in(self):
+        config = render(dict(RESERVATION, boot_profile='tinkerbell', native_pxe=True), PROFILE)
+        native = 'pxelinux.0,,192.0.2.10'
+        self.assertEqual(boot_for(config, MAC, 'provisioning', None, '', 'U-Boot.armv8'), [native])
+        self.assertEqual(boot_for(config, MAC, 'provisioning', 11, '', 'U-Boot.armv8'), ['snp-arm64.efi,,192.0.2.10'])
+        self.assertEqual(boot_for(config, MAC, 'provisioning', 11, 'iPXE', 'U-Boot.armv8'), [PROFILE['script_url']])
+        self.assertEqual(boot_for(config, MAC, 'other', None, '', 'U-Boot.armv8'), [BOOT])
+        self.assertEqual(boot_for(config, MAC, 'provisioning', None, '', 'other'), [BOOT])
+        self.assertEqual(boot_for(config, '02:00:00:00:00:02', 'provisioning', None, '', 'U-Boot.armv8'), [BOOT])
+        legacy = render(dict(RESERVATION, boot_profile='tinkerbell'), PROFILE)
+        self.assertEqual(boot_for(legacy, MAC, 'provisioning', None, '', 'U-Boot.armv8'), [BOOT])
+
     def test_mac_only_lease_opt_in(self):
         config = render(dict(RESERVATION, boot_profile='tinkerbell', ignore_client_id=True), PROFILE)
         self.assertIn(f'dhcp-host={MAC},set:tink-client,id:*,board,192.0.2.20,4h\n', config)
 
     @unittest.skipUnless(shutil.which('dnsmasq'), 'dnsmasq binary not installed')
     def test_dnsmasq_syntax(self):
-        config = render(dict(RESERVATION, boot_profile='tinkerbell'), PROFILE)
+        config = render(dict(RESERVATION, boot_profile='tinkerbell', native_pxe=True), PROFILE)
         subprocess.run(['dnsmasq', '--test', '--conf-file=/dev/stdin'], input=config, text=True, check=True)
 
 

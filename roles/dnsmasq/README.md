@@ -87,3 +87,8 @@ Larry Smith Jr.
 <a href="https://www.buymeacoffee.com/mrlesmithjr" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
 
 > NOTE: Repo has been created/updated using [https://github.com/mrlesmithjr/cookiecutter-ansible-role](https://github.com/mrlesmithjr/cookiecutter-ansible-role) as a template.
+
+For a reviewed U-Boot ARM64 target, set `native_pxe: true` on its Tinkerbell
+reservation to route the initial `U-Boot.armv8` PXELinux probe to the local
+TFTP server. Only enrolled MACs on the profile interface match; subsequent
+ARM64 EFI and iPXE stages retain their existing rules.

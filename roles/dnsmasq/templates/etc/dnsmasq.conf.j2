@@ -73,17 +73,20 @@ dhcp-client-update
 dhcp-match=set:arm64efi,option:client-arch,11
 dhcp-userclass=set:tink-ipxe,Tinkerbell
 dhcp-userclass=set:tink-ipxe,iPXE
+dhcp-vendorclass=set:tink-uboot,U-Boot.armv8
 tag-if=set:tink-first,tag:{{ dnsmasq_tinkerbell_boot.interface | mandatory }},tag:tink-client,tag:arm64efi,tag:!tink-ipxe
 tag-if=set:tink-second,tag:{{ dnsmasq_tinkerbell_boot.interface | mandatory }},tag:tink-client,tag:arm64efi,tag:tink-ipxe
+tag-if=set:tink-native,tag:{{ dnsmasq_tinkerbell_boot.interface | mandatory }},tag:tink-native-client,tag:tink-uboot,tag:!arm64efi,tag:!tink-ipxe
+dhcp-boot=tag:tink-native,pxelinux.0,,{{ dnsmasq_tinkerbell_boot.tftp_server | mandatory }}
 dhcp-boot=tag:tink-first,{{ dnsmasq_tinkerbell_boot.boot_file | mandatory }},,{{ dnsmasq_tinkerbell_boot.tftp_server | mandatory }}
 dhcp-boot=tag:tink-second,{{ dnsmasq_tinkerbell_boot.script_url | mandatory }}
-dhcp-boot=tag:!tink-first,tag:!tink-second,{{ dnsmasq_dhcp_boot }}
+dhcp-boot=tag:!tink-first,tag:!tink-second,tag:!tink-native,{{ dnsmasq_dhcp_boot }}
 {%   else %}
 dhcp-boot={{ dnsmasq_dhcp_boot }}
 {%   endif %}
 {%   if dnsmasq_dhcp_host_reservations is defined and dnsmasq_dhcp_host_reservations != [] %}
 {%     for item in dnsmasq_dhcp_host_reservations %}
-dhcp-host={{ item['mac_address']|join(',') }}{% if item['boot_profile'] | default('') == 'tinkerbell' %},set:tink-client{% endif %}{% if item['ignore_client_id'] | default(false) | bool %},id:*{% endif %}{% if item['name'] is defined %},{{ item['name'] }}{% endif %}{% if item['address'] is defined %},{{ item['address'] }}{% endif %}{% if item['lease_time'] is defined %},{{ item['lease_time'] }}{% endif %}
+dhcp-host={{ item['mac_address']|join(',') }}{% if item['boot_profile'] | default('') == 'tinkerbell' %},set:tink-client{% if item['native_pxe'] | default(false) | bool %},set:tink-native-client{% endif %}{% endif %}{% if item['ignore_client_id'] | default(false) | bool %},id:*{% endif %}{% if item['name'] is defined %},{{ item['name'] }}{% endif %}{% if item['address'] is defined %},{{ item['address'] }}{% endif %}{% if item['lease_time'] is defined %},{{ item['lease_time'] }}{% endif %}
 
 {%     endfor %}
 {%   endif %}
