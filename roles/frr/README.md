@@ -95,6 +95,11 @@ frr_route_map:
     deny 10: []
 ```
 
+Use `next_hop_prefix_list` on a route-map sequence to match an IPv4
+next hop against a named `frr_prefix_list`. For example, a permit entry
+for `192.0.2.1/32` matches only that next hop. The existing `prefix_list`
+field matches the advertised destination.
+
 ### General Options
 
 #### IP/IPv6 Forwarding
