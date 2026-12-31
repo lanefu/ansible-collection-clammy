@@ -1,0 +1,25 @@
+---
+dnsmasq_dhcp_host_reservations:
+  - mac_address: ['02:00:00:31:00:aa']
+    name: board-a
+    address: 198.18.31.20
+    lease_time: 1h
+    ignore_client_id: true
+    boot_profile: tinkerbell
+    boot_tags: [native_pxe]
+  - mac_address: ['02:00:00:32:00:bb']
+    name: board-b
+    address: 198.18.32.20
+    lease_time: 1h
+    ignore_client_id: true
+    boot_profile: tinkerbell
+    boot_interface: alt
+  - mac_address: ['02:00:00:31:00:cc']
+    name: ordinary-c
+    address: 198.18.31.21
+    lease_time: 1h
+  - mac_address: ['02:00:00:32:00:dd']
+    name: other-d
+    address: 198.18.32.21
+    lease_time: 1h
+    boot_profile: other-provider

@@ -1,4 +1,20 @@
 ---
+- name: dnsmasq_config | Configuring DNSMasq
+  ansible.builtin.template:
+    src: etc/dnsmasq.conf.j2
+    dest: /etc/dnsmasq.conf
+    validate: >-
+      {{ '/usr/sbin/dnsmasq --test --conf-file=%s'
+         if (dnsmasq_enable_dhcp | bool and
+             (dnsmasq_dhcp_host_reservations | lanefu.clammy.dnsmasq_boot_config(
+              dnsmasq_dhcp_boot_profiles, dnsmasq_tinkerbell_boot, dnsmasq_dhcp_boot)).selected)
+         else omit }}
+    owner: root
+    group: root
+    mode: u=rw,g=r,o=r
+  notify: restart dnsmasq
+  become: true
+
 - name: dnsmasq_config | Configuring DNSMasq Default Settings
   ansible.builtin.template:
     src: etc/default/dnsmasq.j2
@@ -9,22 +25,6 @@
   notify: restart dnsmasq
   become: true
   when: ansible_os_family == "Debian"
-
-- name: dnsmasq_config | Configuring DNSMasq
-  ansible.builtin.template:
-    src: etc/dnsmasq.conf.j2
-    dest: /etc/dnsmasq.conf
-    validate: >-
-      {{ '/usr/sbin/dnsmasq --test --conf-file=%s'
-         if (dnsmasq_enable_dhcp | bool and
-             (dnsmasq_dhcp_host_reservations | default([]) | selectattr('boot_profile', 'defined')
-              | selectattr('boot_profile', 'equalto', 'tinkerbell') | list | length > 0))
-         else omit }}
-    owner: root
-    group: root
-    mode: u=rw,g=r,o=r
-  notify: restart dnsmasq
-  become: true
 
 - name: dnsmasq_config | Ensuring {{ dnsmasq_tftpboot_dir }} Exists
   ansible.builtin.file:

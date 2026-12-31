@@ -1,0 +1,37 @@
+---
+dnsmasq_dhcp_boot_profiles:
+  tinkerbell:
+    interface: lan
+    flags: [native_pxe]
+    matches:
+      - tag: arm64efi
+        option: client-arch
+        value: 11
+    user_classes:
+      - tag: ipxe
+        value: iPXE
+      - tag: ipxe
+        value: Tinkerbell
+    vendor_classes:
+      - tag: uboot
+        value: U-Boot.armv8
+    rules:
+      - tags: [arm64efi, '!ipxe']
+        filename: snp-arm64.efi
+        server: 198.18.31.10
+      - tags: [arm64efi, ipxe]
+        filename: http://198.18.31.10:7080/ipxe/script/auto.ipxe
+      - tags: [native_pxe, uboot, '!arm64efi', '!ipxe']
+        filename: pxelinux.0
+        server: 198.18.31.10
+
+  other-provider:
+    interface: alt
+    matches:
+      - tag: x64efi
+        option: client-arch
+        value: 9
+    rules:
+      - tags: [x64efi]
+        filename: lab-x64.efi
+        server: 198.18.32.10

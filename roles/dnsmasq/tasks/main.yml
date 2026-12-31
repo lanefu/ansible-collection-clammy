@@ -1,5 +1,17 @@
 ---
 # tasks file for ansible-dnsmasq
+- name: Validate DHCP boot profiles and enrollment
+  ansible.builtin.assert:
+    that:
+      - >-
+        dnsmasq_dhcp_host_reservations | lanefu.clammy.dnsmasq_boot_config(
+          dnsmasq_dhcp_boot_profiles, dnsmasq_tinkerbell_boot, dnsmasq_dhcp_boot) is mapping
+  when:
+    - dnsmasq_config | bool
+    - dnsmasq_enable_dhcp | bool
+  tags:
+    - dnsmasq_config
+
 - name: Alpine related tasks
   ansible.builtin.include_tasks: alpine.yml
   when: ansible_os_family == "Alpine"
@@ -17,10 +29,14 @@
   when: ansible_os_family == "openSUSE Leap"
 
 - name: Configure DNSMasq
-  ansible.builtin.include_tasks: config_dnsmasq.yml
+  ansible.builtin.include_tasks:
+    file: config_dnsmasq.yml
+    apply:
+      tags:
+        - dnsmasq_config
   tags:
     - dnsmasq_config
-  when: dnsmasq_config
+  when: dnsmasq_config | bool
 
 - name: Manage systemd DNS
   ansible.builtin.include_tasks: systemd_resolved.yml

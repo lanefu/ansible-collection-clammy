@@ -1,4 +1,5 @@
 import copy
+import importlib.util
 import pathlib
 import shutil
 import subprocess
@@ -6,8 +7,13 @@ import unittest
 
 import jinja2
 import yaml
+from ansible.module_utils.parsing.convert_bool import boolean
 
 ROLE = pathlib.Path(__file__).resolve().parents[1]
+PLUGIN = ROLE.parents[1] / 'plugins/filter/dnsmasq_boot.py'
+spec = importlib.util.spec_from_file_location('dnsmasq_boot', PLUGIN)
+boot_plugin = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(boot_plugin)
 DEFAULTS = yaml.safe_load((ROLE / 'defaults/main.yml').read_text())
 MAC = '02:00:00:00:00:01'
 BOOT = 'pxelinux.0,router,192.0.2.1'
@@ -20,18 +26,14 @@ PROFILE = {
 RESERVATION = {'mac_address': [MAC], 'name': 'board', 'address': '192.0.2.20', 'lease_time': '4h'}
 
 
-def mandatory(value):
-    if isinstance(value, jinja2.Undefined):
-        raise jinja2.UndefinedError(str(value))
-    return value
-
-
-def render(reservation, profile):
+def render(reservation, profile=None, *, profiles=None, fallback=BOOT, dhcp=True):
     env = jinja2.Environment(trim_blocks=True, keep_trailing_newline=True, undefined=jinja2.StrictUndefined)
-    env.filters.update(bool=bool, mandatory=mandatory)
+    env.filters['bool'] = lambda value: boolean(value, strict=False)
+    env.filters['lanefu.clammy.dnsmasq_boot_config'] = boot_plugin.dnsmasq_boot_config
     data = copy.deepcopy(DEFAULTS)
-    data.update(dnsmasq_enable_dhcp=True, dnsmasq_dhcp_boot=BOOT,
-                dnsmasq_tinkerbell_boot=profile, dnsmasq_dhcp_host_reservations=[reservation],
+    data.update(dnsmasq_enable_dhcp=dhcp, dnsmasq_dhcp_boot=fallback,
+                dnsmasq_dhcp_boot_profiles=profiles or {}, dnsmasq_tinkerbell_boot=profile or {},
+                dnsmasq_dhcp_host_reservations=reservation if isinstance(reservation, list) else [reservation],
                 dnsmasq_dhcp_scopes=[{'interface': 'provisioning', 'start': '192.0.2.100',
                                      'end': '192.0.2.200', 'netmask': '255.255.255.0'}])
     return env.from_string((ROLE / 'templates/etc/dnsmasq.conf.j2').read_text()).render(data)
@@ -85,11 +87,11 @@ class TinkerbellConfig(unittest.TestCase):
         self.assertEqual(config, render(RESERVATION, PROFILE))
         self.assertIn(f'dhcp-boot={BOOT}\n', config)
         self.assertIn(f'dhcp-host={MAC},board,192.0.2.20,4h\n', config)
-        self.assertNotIn('tink-', config)
+        self.assertNotIn('clammy-dhcp-', config)
 
     def test_enrollment_and_negative_cases(self):
         config = render(dict(RESERVATION, boot_profile='tinkerbell'), PROFILE)
-        self.assertIn(f'dhcp-host={MAC},set:tink-client,board,192.0.2.20,4h\n', config)
+        self.assertIn(f'dhcp-host={MAC},set:clammy-dhcp-profile-tinkerbell,set:clammy-dhcp-boot-0-scope-0,board,192.0.2.20,4h\n', config)
         self.assertNotIn('id:*', config)
         cases = [
             (MAC, 'provisioning', 11, '', 'snp-arm64.efi,,192.0.2.10'),
@@ -124,7 +126,7 @@ class TinkerbellConfig(unittest.TestCase):
 
     def test_mac_only_lease_opt_in(self):
         config = render(dict(RESERVATION, boot_profile='tinkerbell', ignore_client_id=True), PROFILE)
-        self.assertIn(f'dhcp-host={MAC},set:tink-client,id:*,board,192.0.2.20,4h\n', config)
+        self.assertIn(f'dhcp-host={MAC},set:clammy-dhcp-profile-tinkerbell,set:clammy-dhcp-boot-0-scope-0,id:*,board,192.0.2.20,4h\n', config)
 
     @unittest.skipUnless(shutil.which('dnsmasq'), 'dnsmasq binary not installed')
     def test_dnsmasq_syntax(self):

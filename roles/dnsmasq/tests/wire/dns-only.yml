@@ -1,0 +1,3 @@
+---
+dnsmasq_enable_dhcp: false
+dnsmasq_dhcp_boot: ''

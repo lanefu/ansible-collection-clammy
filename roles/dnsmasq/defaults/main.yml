@@ -27,7 +27,11 @@ dnsmasq_custom_domains:
   #     - 192.168.0.0/24 # Define as subnet
   #     # - 192.168.0.100,192.168.1.100 # Define as range
 
+# Set to an empty string to omit the unmatched-client boot response.
 dnsmasq_dhcp_boot: "pxelinux.0,{{ inventory_hostname }},{{ dnsmasq_pri_bind_address }}"
+
+# Optional named DHCP boot profiles. Only selected reservations activate them.
+dnsmasq_dhcp_boot_profiles: {}
 
 # Optional ARM64 UEFI/iPXE network boot profile. A DHCP reservation must
 # explicitly select boot_profile: tinkerbell. Empty by default.
@@ -47,7 +51,8 @@ dnsmasq_dhcp_host_reservations:
   #     - "11:22:33:44:55:66" # Multiple MAC addresses may be assigned
   #     # - "12:34:56:78:90:12"
   #   name:                          fred
-  #   boot_profile:                  tinkerbell # Optional persistent PXE eligibility
+  #   boot_profile:                  provisioning # Optional named boot profile
+  #   boot_tags:                     [native_pxe] # Optional profile-specific flags
   #   boot_interface:                ethernet   # Optional per-host interface override
   #   ignore_client_id:              true       # Optional MAC-only lease identity
 

@@ -1,0 +1,25 @@
+---
+- name: Configure isolated DHCP wire-test server
+  hosts: dnsmasq_wire_server
+  become: true
+  pre_tasks:
+    - name: Ensure candidate role is targeted to one disposable lab server
+      ansible.builtin.assert:
+        that:
+          - groups['dnsmasq_wire_server'] | length == 1
+          - ansible_facts.hostname is match('^router-test-[0-9]+$')
+          - ansible_facts.lan.ipv4.address == '198.18.31.1'
+          - ansible_facts.lan.ipv4.netmask == '255.255.255.0'
+          - ansible_facts.alt.ipv4.address == '198.18.32.1'
+          - ansible_facts.alt.ipv4.netmask == '255.255.255.0'
+          - ansible_facts.default_ipv4.interface | default('') not in ['lan', 'alt']
+          - dnsmasq_bind_interfaces == ['lan', 'alt']
+          - "'wan' in dnsmasq_do_not_listen_on_interfaces"
+          - dnsmasq_bind_listen_only_interfaces
+          - dnsmasq_systemd_resolved_disable == false
+          - dnsmasq_enable_tftp == false
+          - dnsmasq_listen_port == 1053
+        fail_msg: Refusing to apply the DHCP wire-test role outside its disposable server topology.
+      tags: [always]
+  roles:
+    - lanefu.clammy.dnsmasq

@@ -1,0 +1,55 @@
+---
+# These settings are for the isolated server VM only.
+dnsmasq_config: true
+dnsmasq_enable_dhcp: true
+dnsmasq_enable_tftp: false
+dnsmasq_bind_interfaces:
+  - lan
+  - alt
+dnsmasq_do_not_listen_on_interfaces:
+  - wan
+dnsmasq_bind_listen_only_interfaces: true
+dnsmasq_listen_port: 1053
+dnsmasq_systemd_resolved_disable: false
+dnsmasq_enable_forwarders: false
+dnsmasq_read_etc_resolv_conf: false
+dnsmasq_read_etc_hosts: false
+dnsmasq_pri_domain_name: emp301.test
+dnsmasq_static_addresses:
+  - name: check.emp301.test
+    address: 198.18.31.1
+
+dnsmasq_dhcp_boot: legacy.0,,198.18.31.1
+dnsmasq_tinkerbell_boot: {}
+dnsmasq_dhcp_boot_profiles: {}
+dnsmasq_dhcp_host_reservations:
+  - mac_address: ['02:00:00:31:00:aa']
+    name: board-a
+    address: 198.18.31.20
+    lease_time: 1h
+    ignore_client_id: true
+  - mac_address: ['02:00:00:32:00:bb']
+    name: board-b
+    address: 198.18.32.20
+    lease_time: 1h
+    ignore_client_id: true
+  - mac_address: ['02:00:00:31:00:cc']
+    name: ordinary-c
+    address: 198.18.31.21
+    lease_time: 1h
+  - mac_address: ['02:00:00:32:00:dd']
+    name: other-d
+    address: 198.18.32.21
+    lease_time: 1h
+
+dnsmasq_dhcp_scopes:
+  - interface: lan
+    start: 198.18.31.100
+    end: 198.18.31.199
+    netmask: 255.255.255.0
+    lease_time: 1h
+  - interface: alt
+    start: 198.18.32.100
+    end: 198.18.32.199
+    netmask: 255.255.255.0
+    lease_time: 1h

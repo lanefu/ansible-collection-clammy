@@ -1,0 +1,3 @@
+---
+# Ordinary or unmatched DHCP clients receive no boot filename.
+dnsmasq_dhcp_boot: ''

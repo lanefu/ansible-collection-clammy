@@ -1,0 +1,6 @@
+---
+dnsmasq_tinkerbell_boot:
+  interface: lan
+  tftp_server: 198.18.31.10
+  boot_file: snp-arm64.efi
+  script_url: http://198.18.31.10:7080/ipxe/script/auto.ipxe
