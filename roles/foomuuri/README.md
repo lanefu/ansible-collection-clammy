@@ -1,8 +1,10 @@
 # Foomuuri role
 
 This role installs Foomuuri and renders its zone, policy, macro, template, and
-NAT configuration. Generated configuration changes run `foomuuri check` before
-the service reload handler.
+NAT configuration. The role runs `foomuuri check` after rendering, before the
+service reload handler or activation. The reload handler also validates the
+configuration before loading it, including when forced handlers run after a
+failed task.
 
 ## Raw nftables drop-ins
 
@@ -34,8 +36,8 @@ foomuuri_raw_nft_files:
 ```
 
 The filename must be a single `.nft` basename. Template changes notify the
-role's existing validation and reload handlers. Removal is explicit; entries
-omitted from the list are left alone. Files default to owner/group `root` and
+role's reload handler, which runs after native validation. Removal is explicit.
+Entries omitted from the list are left alone. Files default to owner/group `root` and
 mode `0600`; the `foomuuri_raw_nft_file_owner`, `_group`, and `_mode` variables
 can override those defaults. Removal does not archive files. Preserve any
 existing file separately before applying an absent entry.
@@ -51,3 +53,40 @@ Other variables, including `foomuuri_conf_dir`, `foomuuri_networks`,
 `foomuuri_zone_policy`, `foomuuri_templates`, `foomuuri_macros`, and
 `foomuuri_nat`, are defined in `defaults/main.yml` and used by the
 corresponding templates.
+
+`foomuuri_start_allowed` defaults to `false`. Package installation is prevented
+from starting the firewall before configuration is rendered. When enabled, the
+role validates configuration before loading it and ensures the service
+is enabled and started. A false value leaves the current service state alone.
+
+`foomuuri_nat` defaults to empty `snat` and `dnat` lists. Supply a list of
+native Foomuuri rules for each direction when translation is required.
+
+Use the role tag `foomuuri_config` to render and validate configuration on an
+existing installation, then reload if changed. This skips package installation
+and the service enablement task. Set `foomuuri_start_allowed` explicitly if the
+reload may activate the service.
+
+## Example playbook
+
+```yaml
+- hosts: routers
+  become: true
+  roles:
+    - role: lanefu.clammy.foomuuri
+      foomuuri_start_allowed: false
+      foomuuri_networks:
+        lan:
+          interface: eth1
+          zone: internal
+        wan:
+          interface: eth0
+          zone: public
+        dmz:
+          interface: eth2
+          zone: dmz
+```
+
+Adapt the default policies, interfaces and NAT rules to the actual router before
+permitting service activation. Refer to [Foomuuri's configuration wiki](https://github.com/FoobarOy/foomuuri/wiki)
+for native policy syntax.

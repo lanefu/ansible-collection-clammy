@@ -1,5 +1,5 @@
 ---
-- name: drink systemd koolaid
+- name: Install systemd cron integration
   apt:
     name: "{{ systemd_koolaid_packages }}"
     state: present
@@ -7,23 +7,23 @@
     systemd_koolaid_packages:
       - systemd-cron
 
-- name: remove mask from networkd
+- name: Unmask systemd-networkd
   systemd_service:
     name: systemd-networkd
     masked: false
 
-- name: purge network manager
+- name: Remove NetworkManager
   apt:
     name: network-manager
     state: absent
 
-- name: remove armbian-netplan.yml
+- name: Remove the Armbian default Netplan configuration
   file:
     path: /etc/netplan/armbian-default.yaml
     state: absent
 
-##FIXME this should be conditional some people will want wifi one day
-- name: purge other things i dont want
+# Current router profiles use wired networking and systemd-networkd.
+- name: Remove unused VPN and wireless packages
   apt:
     name: "{{ uninstall_package_list }}"
     state: absent
@@ -33,30 +33,31 @@
       - openvpn
       - wpasupplicant
 
-- name: check for armbian repo
-  stat:
-    path: /etc/apt/sources.list.d/armbian.list
-  register: stat_armbian_apt
-  when: disable_armbian_apt_repo
-
-## listen I love armbian, but it's just not safe to leave enabled
-- name: friends dont let friends brick their router on kernel updates
-  command: "mv /etc/apt/sources.list.d/armbian.list /etc/apt/sources.list.d/armbian.list.disabled"
-  args:
+# Keep Armbian kernel upgrades under explicit operator control.
+- name: Disable the Armbian package repository
+  command:
+    argv:
+      - mv
+      - /etc/apt/sources.list.d/armbian.list
+      - /etc/apt/sources.list.d/armbian.list.disabled
+    removes: /etc/apt/sources.list.d/armbian.list
     creates: /etc/apt/sources.list.d/armbian.list.disabled
-  when:
-    - stat_armbian_apt.stat.exists
-    - disable_armbian_apt_repo
+  when: disable_armbian_apt_repo | bool
 
-- name: harden ssh
-  include_tasks: harden.yml
+- name: Harden SSH
+  import_tasks: harden.yml
   tags:
     - harden
     - ssh
 
-- name: armbian alternative optimizations
-  include_tasks: alternative_optimizations.yml
-  when:
-    - enable_armbian_alternative_optimizations
+- name: Apply alternative Armbian optimizations
+  include_tasks:
+    file: alternative_optimizations.yml
+    apply:
+      tags:
+        - optimize
+        - irqbalance
+  when: enable_armbian_alternative_optimizations | bool
   tags:
     - optimize
+    - irqbalance

@@ -13,14 +13,14 @@ interface_by_zone -- used for parsing foomuuri_networks into pleasant format
 
 ### custom
 
-readme's need to be updated. please view tasks and defaults for now.
+See each role README for requirements, inventory variables and examples.
 
 - creature_comforts -- extra packages and scripts for router related things in user space
 - foomuuri -- install, configure, manage, foomuuri zone-based-firewall for nftables
 - cpu_performance -- optional systemd startup policy for a host-specific CPU governor and curve
 - irq_affinity -- optional systemd startup policy for measured network IRQ CPU placement
 - network_tuning -- optional per-interface NIC settings applied at boot and during Ansible runs
-- sanatize_armbian_defaults -- adjustments meant for armbian based systems
+- sanitize_armbian_defaults -- adjustments meant for armbian based systems
 - sysctl_base -- enable ip forwarding etc
 
 ### forks

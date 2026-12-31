@@ -1,22 +1,36 @@
 ---
-# tasks file for creature_comforts
-
-- name: install creature comfort packages
+- name: Install creature comfort packages
   apt:
-    name: '{{ comforts_packages_all }}'
+    name: "{{ comforts_packages_all }}"
     state: present
 
-- name: install creatue comforts utility scripts
+- name: Inspect the utility script installation directory
+  stat:
+    path: "{{ comforts_scripts_install_dir }}"
+  register: _comforts_scripts_directory
+
+- name: Create the utility script installation directory when missing
+  file:
+    path: "{{ comforts_scripts_install_dir }}"
+    state: directory
+    mode: '0755'
+  when: not _comforts_scripts_directory.stat.exists
+
+- name: Install creature comfort utility scripts
   copy:
-    src: '{{ item }}'
-    dest: '{{ comforts_scripts_install_dir }}/{{ item }}'
+    src: "{{ item }}"
+    dest: "{{ comforts_scripts_install_dir }}/{{ item }}"
     mode: '0755'
     owner: root
     group: root
-  loop: '{{ comforts_scripts_all }}'
+  loop: "{{ comforts_scripts_all }}"
 
-- name: configured podman for clammy-ng
-  include_tasks: install_podman.yml
-  when: comforts_use_podman | default(false) | bool
+- name: Configure Podman for Clammy
+  include_tasks:
+    file: install_podman.yml
+    apply:
+      tags:
+        - comforts_podman
+  when: comforts_use_podman | bool
   tags:
     - comforts_podman

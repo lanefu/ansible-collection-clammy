@@ -1,71 +1,59 @@
 ---
-- name: generate foomuuri.conf
-  template:
-    src: foomuuri.conf.j2
-    dest: "{{ foomuuri_conf_dir}}/foomuuri.conf"
-    mode: '0600'
-  notify:
-    - validate foomuuri configuration 
-    - reload foomuuri service
-
-- name: generate zones.conf
-  template:
-    src: zones.conf.j2
-    dest: "{{ foomuuri_conf_dir}}/zones.conf"
-    mode: '0600'
-  notify:
-    - validate foomuuri configuration 
-    - reload foomuuri service
-
-- name: "assure {{ foomuuri_conf_dir }}/zone_policies.d dir exists"
+- name: Create Foomuuri configuration directories
   file:
-    path: "{{ foomuuri_conf_dir }}/zone_policies.d"
+    path: "{{ foomuuri_conf_dir }}/{{ item }}"
     state: directory
+    owner: root
+    group: root
     mode: '0700'
+  loop:
+    - zone_policies.d
+    - templates.d
 
-- name: generate zone policy files
+- name: Generate Foomuuri configuration files
+  template:
+    src: "{{ item }}.conf.j2"
+    dest: "{{ foomuuri_conf_dir }}/{{ item }}.conf"
+    owner: root
+    group: root
+    mode: '0600'
+  loop:
+    - foomuuri
+    - zones
+    - macros
+    - nat
+  notify:
+    - reload foomuuri service
+
+- name: Generate zone policy files
   template:
     src: zone_policy.conf.j2
-    dest: "{{ foomuuri_conf_dir}}/zone_policies.d/{{ item.key }}.conf"
+    dest: "{{ foomuuri_conf_dir }}/zone_policies.d/{{ item.key }}.conf"
+    owner: root
+    group: root
     mode: '0600'
   loop: "{{ foomuuri_zone_policy | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
   notify:
-    - validate foomuuri configuration 
     - reload foomuuri service
 
-- name: generate macros.conf
-  template:
-    src: macros.conf.j2
-    dest: "{{ foomuuri_conf_dir}}/macros.conf"
-    mode: '0600'
-  notify:
-    - validate foomuuri configuration 
-    - reload foomuuri service
-
-- name: "assure {{ foomuuri_conf_dir }}/templates.d dir exists"
-  file:
-    path: "{{ foomuuri_conf_dir }}/templates.d"
-    state: directory
-    mode: '0700'
-
-- name: generate foomuuri config templates
+- name: Generate Foomuuri config templates
   template:
     src: template.conf.j2
-    dest: "{{ foomuuri_conf_dir}}/templates.d/{{ item.key }}.conf"
+    dest: "{{ foomuuri_conf_dir }}/templates.d/{{ item.key }}.conf"
+    owner: root
+    group: root
     mode: '0600'
   loop: "{{ foomuuri_templates | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
   notify:
-    - validate foomuuri configuration 
-    - reload foomuuri service
-
-- name: generate nat.conf
-  template:
-    src: nat.conf.j2
-    dest: "{{ foomuuri_conf_dir}}/nat.conf"
-    mode: '0600'
-  notify:
-    - validate foomuuri configuration 
     - reload foomuuri service
 
 - name: Manage raw nftables drop-ins
-  ansible.builtin.include_tasks: raw_nft_files.yml
+  import_tasks: raw_nft_files.yml
+
+- name: Validate Foomuuri configuration before service operations
+  command: foomuuri check
+  changed_when: false

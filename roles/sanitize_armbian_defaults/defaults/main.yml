@@ -1,4 +1,3 @@
 ---
-# defaults file for sanitize_armbian_defaults
-disable_armbian_apt_repo: True
-enable_armbian_alternative_optimizations: True
+disable_armbian_apt_repo: true
+enable_armbian_alternative_optimizations: true

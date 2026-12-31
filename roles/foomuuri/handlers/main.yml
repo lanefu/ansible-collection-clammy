@@ -1,20 +1,17 @@
 ---
-# handlers file for foomuuri
-
+# Forced handlers can run after the role's normal validation task has failed.
 - name: validate foomuuri configuration
   command: foomuuri check
+  register: _foomuuri_reload_validation
   changed_when: false
+  when: foomuuri_start_allowed is truthy(convert_bool=True)
+  listen: reload foomuuri service
 
 - name: reload foomuuri service
   service:
     name: foomuuri
     state: reloaded
   when:
-     - foomuuri_start_allowed is truthy(convert_bool=True)
-
-- name: start foomuuri service
-  service:
-    name: foomuuri
-    state: started
-  when:
-     - foomuuri_start_allowed is truthy(convert_bool=True)
+    - foomuuri_start_allowed is truthy(convert_bool=True)
+    - _foomuuri_reload_validation is defined
+    - _foomuuri_reload_validation is succeeded

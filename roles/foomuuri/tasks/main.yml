@@ -1,32 +1,25 @@
 ---
-# tasks file for foomuuri
-
-## debian pacakages only in sid or bookworm backports
-- name: install packages
+# Debian Bookworm requires backports for the Foomuuri packages.
+- name: Install Foomuuri packages
   apt:
     name: "{{ foomuuri_apt_packages }}"
     state: present
+    # Do not let package installation activate the firewall before configuration.
+    policy_rc_d: 101
 
-## we can hanve nice things
-## https://github.com/FoobarOy/foomuuri/wiki
-
-- name: generate configuration files
-  include_tasks: configuration.yml
+- name: Generate Foomuuri configuration files
+  import_tasks: configuration.yml
   tags:
     - foomuuri_config
 
-- name: enable foomuuri service on startup
-  systemd:
-    name: foomuuri
-    enabled: true
-  when:
-     - foomuuri_start_allowed is truthy(convert_bool=True)
-  notify:
-    - validate foomuuri configuration 
-    - start foomuuri service
-
-- name: Flush handlers to apply firewall settings now
+- name: Flush handlers to apply validated firewall settings now
   meta: flush_handlers
   tags:
     - foomuuri_config
 
+- name: Enable and start Foomuuri when permitted
+  systemd:
+    name: foomuuri
+    enabled: true
+    state: started
+  when: foomuuri_start_allowed is truthy(convert_bool=True)

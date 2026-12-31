@@ -12,6 +12,20 @@ placement. It installs and enables a systemd oneshot unit and also starts it
 during an Ansible run. `irq_affinity_enabled` defaults to false, so hosts
 without an explicit policy retain their normal distribution behavior.
 
+## Requirements
+
+Linux with systemd, writable IRQ affinity files, interface names appearing in
+`/proc/interrupts`, and an installed irqbalance service. Ansible requires
+privilege escalation.
+
+## Variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `irq_affinity_enabled` | `false` | Install and enable the boot-time unit |
+| `irq_affinity_devices` | `{}` | Mapping of interface names to CPU lists, such as `"0,2-3"` |
+| `irq_affinity_disable_irqbalance` | `false` | Required explicit consent to disable irqbalance |
+
 ```yaml
 irq_affinity_enabled: true
 irq_affinity_devices:

@@ -1,0 +1,43 @@
+---
+- name: Validate network tuning profile
+  ansible.builtin.assert:
+    that:
+      - network_tuning_interfaces is mapping
+      - network_tuning_interfaces | length > 0
+    fail_msg: An enabled network tuning profile needs at least one interface.
+
+- name: Validate each network tuning interface
+  ansible.builtin.include_tasks: validate_interface.yml
+  loop: "{{ network_tuning_interfaces | dict2items }}"
+  loop_control:
+    loop_var: _network_tuning_interface
+    label: "{{ _network_tuning_interface.key }}"
+
+- name: Install per-interface network tuning helper
+  ansible.builtin.template:
+    src: apply_network_tuning.sh.j2
+    dest: /usr/local/bin/ansible-network-tuning
+    owner: root
+    group: root
+    mode: "0755"
+    validate: /bin/sh -n %s
+  become: true
+
+- name: Install network tuning systemd unit
+  ansible.builtin.template:
+    src: network-tuning.service.j2
+    dest: /etc/systemd/system/network-tuning.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Apply network tuning profile and enable it at boot
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: network-tuning.service
+    enabled: true
+    state: started
+  become: true
+  tags:
+    - network-tuning-service

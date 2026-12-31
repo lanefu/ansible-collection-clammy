@@ -1,5 +1,5 @@
 ---
-- name: install optimization packages
+- name: Install optimization packages
   apt:
     name: "{{ optimization_packages }}"
     state: present
@@ -9,25 +9,28 @@
   tags:
     - irqbalance
 
-# new systemd quirk disables access to kernel tunables by default
-# https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1114676
-# should be resolved soon
-- name: Ensure irqbalance override directory exists
-  ansible.builtin.file:
+# irqbalance needs access to kernel tunables. This workaround is for
+# https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1114676.
+- name: Ensure the irqbalance override directory exists
+  file:
     path: /etc/systemd/system/irqbalance.service.d
     state: directory
-    mode: "0755"
+    owner: root
+    group: root
+    mode: '0755'
   tags:
     - irqbalance
 
-- name: irqbalance override disable ProtectKernelTunables
-  ansible.builtin.ini_file:
+- name: Allow irqbalance to access kernel tunables
+  community.general.ini_file:
     path: /etc/systemd/system/irqbalance.service.d/override.conf
     section: Service
     option: ProtectKernelTunables
-    value: no
-    mode: "0644"
-    create: yes
+    value: 'no'
+    owner: root
+    group: root
+    mode: '0644'
+    create: true
   notify:
     - reload systemd daemon
     - restart irqbalance service

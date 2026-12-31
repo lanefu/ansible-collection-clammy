@@ -4,9 +4,9 @@
   connection: local
   gather_facts: true
   vars:
-    foomuuri_conf_dir: /tmp/foomuuri-raw-nft-role-test
-    foomuuri_raw_nft_file_owner: "{{ ansible_user_id }}"
-    foomuuri_raw_nft_file_group: "{{ ansible_user_gid }}"
+    foomuuri_conf_dir: "{{ raw_nft_test_dir.path }}"
+    foomuuri_raw_nft_file_owner: "{{ ansible_facts.user_id }}"
+    foomuuri_raw_nft_file_group: "{{ ansible_facts.user_gid }}"
     foomuuri_raw_nft_file_mode: "0600"
     foomuuri_raw_nft_files:
       - name: test-raw.nft
@@ -18,63 +18,78 @@
               }
           }
   tasks:
-    - name: Remove any previous test output
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: absent
-      loop:
-        - "{{ foomuuri_conf_dir }}"
-
-    - name: Create test configuration directory
-      ansible.builtin.file:
-        path: "{{ foomuuri_conf_dir }}"
+    - name: Create a temporary test configuration directory
+      ansible.builtin.tempfile:
         state: directory
-        mode: "0700"
+        prefix: foomuuri-raw-nft-
+      register: raw_nft_test_dir
 
-    - name: Exercise raw nft file tasks
-      ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
+    - name: Test file creation, repeated rendering and removal
+      block:
+        - name: Exercise raw nft file tasks
+          ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
 
-    - name: Read rendered test file
-      ansible.builtin.slurp:
-        src: "{{ foomuuri_conf_dir }}/test-raw.nft"
-      register: rendered_file
+        - name: Read rendered test file
+          ansible.builtin.slurp:
+            src: "{{ foomuuri_conf_dir }}/test-raw.nft"
+          register: rendered_file
 
-    - name: Verify raw nft template was rendered
-      ansible.builtin.assert:
-        that:
-          - "'table inet test_raw_nft' in (rendered_file.content | b64decode)"
-          - rendered_file.source == foomuuri_conf_dir ~ '/test-raw.nft'
+        - name: Inspect rendered file metadata
+          ansible.builtin.stat:
+            path: "{{ foomuuri_conf_dir }}/test-raw.nft"
+          register: original_file
 
-    - name: Mark the test file for removal
-      ansible.builtin.set_fact:
-        foomuuri_raw_nft_files:
-          - name: test-raw.nft
+        - name: Verify raw nft template and its permissions
+          ansible.builtin.assert:
+            that:
+              - "'table inet test_raw_nft' in (rendered_file.content | b64decode)"
+              - rendered_file.source == foomuuri_conf_dir ~ '/test-raw.nft'
+              - original_file.stat.mode == foomuuri_raw_nft_file_mode
+
+        - name: Render the same configuration again
+          ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
+
+        - name: Inspect the repeated render
+          ansible.builtin.stat:
+            path: "{{ foomuuri_conf_dir }}/test-raw.nft"
+          register: repeated_file
+
+        - name: Verify the repeated render did not replace the file
+          ansible.builtin.assert:
+            that:
+              - repeated_file.stat.checksum == original_file.stat.checksum
+              - repeated_file.stat.inode == original_file.stat.inode
+              - repeated_file.stat.mtime == original_file.stat.mtime
+
+        - name: Mark the test file for removal
+          ansible.builtin.set_fact:
+            foomuuri_raw_nft_files:
+              - name: test-raw.nft
+                state: absent
+
+        - name: Exercise explicit raw nft file removal
+          ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
+
+        - name: Repeat explicit raw nft file removal
+          ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
+
+        - name: Verify the file was removed
+          ansible.builtin.stat:
+            path: "{{ foomuuri_conf_dir }}/test-raw.nft"
+          register: removed_file
+
+        - name: Assert explicit removal succeeded
+          ansible.builtin.assert:
+            that:
+              - not removed_file.stat.exists
+
+      always:
+        - name: Remove the test configuration directory
+          ansible.builtin.file:
+            path: "{{ foomuuri_conf_dir }}"
             state: absent
 
-    - name: Exercise explicit raw nft file removal
-      ansible.builtin.include_tasks: ../tasks/raw_nft_files.yml
-
-    - name: Verify the file was removed
-      ansible.builtin.stat:
-        path: "{{ foomuuri_conf_dir }}/test-raw.nft"
-      register: removed_file
-
-    - name: Assert explicit removal succeeded
-      ansible.builtin.assert:
-        that:
-          - not removed_file.stat.exists
-
-    - name: Remove test configuration directory
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: absent
-      loop:
-        - "{{ foomuuri_conf_dir }}"
   handlers:
-    - name: validate foomuuri configuration
-      ansible.builtin.debug:
-        msg: Validation handler stub for local role test.
-
     - name: reload foomuuri service
       ansible.builtin.debug:
         msg: Reload handler stub for local role test.

@@ -38,10 +38,8 @@
   loop: "{{ foomuuri_raw_nft_files }}"
   loop_control:
     label: "{{ item.name }}"
-    loop_var: item
   when: (item.state | default('present')) == 'present'
   notify:
-    - validate foomuuri configuration
     - reload foomuuri service
 
 - name: Remove raw nftables drop-ins marked absent
@@ -53,5 +51,4 @@
     label: "{{ item.name }}"
   when: (item.state | default('present')) == 'absent'
   notify:
-    - validate foomuuri configuration
     - reload foomuuri service

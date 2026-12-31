@@ -10,6 +10,22 @@ The role requires `ethtool`, `ip`, and `tc` to already be installed. It does
 not install packages or change IRQ affinity, firewall rules, routes, or bond
 configuration. `network_tuning_enabled` defaults to false.
 
+## Variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `network_tuning_enabled` | `false` | Install and enable the boot-time unit |
+| `network_tuning_interfaces` | `{}` | Mapping of interface names to optional settings shown below |
+
+Each interface may independently specify `rings.rx`, `rings.tx`,
+`offloads.gro`, `offloads.gso`, `offloads.tso`, `coalesce.tx_usecs`,
+`qdisc`, and `txqueuelen`. Ring sizes and queue lengths must be positive
+integers. Offloads accept booleans or `on` / `off`, and TX coalescing accepts
+nonnegative integers (microseconds). The selected device must support each
+requested setting.
+
+The unit requires Linux with systemd. Ansible requires privilege escalation.
+
 ```yaml
 network_tuning_enabled: true
 network_tuning_interfaces:

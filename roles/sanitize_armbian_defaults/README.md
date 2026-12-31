@@ -1,38 +1,39 @@
-Role Name
-=========
+# Sanitize Armbian defaults
 
-A brief description of the role goes here.
+Prepares a Debian-based Armbian installation for Clammy's wired router profile.
+It installs `systemd-cron`, unmasks `systemd-networkd`, removes NetworkManager,
+OpenVPN and wireless client packages, and removes the Armbian default Netplan
+file. It also disables password authentication and root login in the primary
+SSH server configuration before distribution-provided Include directives, and
+validates the configuration before saving changes.
 
-Requirements
-------------
+## Requirements
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+A Debian-based Armbian installation using systemd and OpenSSH. Run as root or
+with privilege escalation. Ensure a working SSH key and management path that
+does not depend on NetworkManager or the default Armbian Netplan file before
+running this role. The optimization tasks require `community.general` on the
+controller.
 
-Role Variables
---------------
+## Variables
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `disable_armbian_apt_repo` | `true` | Rename `armbian.list` to `armbian.list.disabled` if present |
+| `enable_armbian_alternative_optimizations` | `true` | Install irqbalance and configure its systemd kernel-tunable override |
 
-Dependencies
-------------
+Setting either option to `false` skips the corresponding tasks. Existing
+repository or irqbalance configuration is retained. The `harden` and `ssh`
+tags select SSH hardening, while `optimize` and `irqbalance` select the
+alternative optimization tasks.
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
+## Example
 
-Example Playbook
-----------------
-
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
-
-    - hosts: servers
-      roles:
-         - { role: username.rolename, x: 42 }
-
-License
--------
-
-BSD
-
-Author Information
-------------------
-
-An optional section for the role authors to include contact information, or a website (HTML is not allowed).
+```yaml
+- hosts: routers
+  become: true
+  roles:
+    - role: lanefu.clammy.sanitize_armbian_defaults
+      disable_armbian_apt_repo: true
+      enable_armbian_alternative_optimizations: false
+```

@@ -1,5 +1,6 @@
 ---
-- hosts: localhost
+- name: Exercise sanitize_armbian_defaults
+  hosts: localhost
   remote_user: root
   roles:
-    - sanitize_armbian_defaults
+    - lanefu.clammy.sanitize_armbian_defaults

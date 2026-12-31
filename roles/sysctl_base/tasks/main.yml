@@ -1,47 +1,30 @@
 ---
-# tasks file for sysctl_base_base
-# lots of tunables for later probably https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html
-
-- name: enable ip4 routing
-  ansible.posix.sysctl:
-    name: net.ipv4.conf.all.forwarding
-    value: "{{ sysctl_base_enable_ip4_forwarding | bool | ternary('1', '0') }}"
-    sysctl_set: true
-    state: present
-    reload: true
-
-- name: enable ip6 routing
-  ansible.posix.sysctl:
-    name: net.ipv6.conf.all.forwarding
-    value: "{{ sysctl_base_enable_ip6_forwarding | bool | ternary('1', '0') }}"
-    sysctl_set: true
-    state: present
-    reload: true
-
-- name: log martians all interfaces
-  ansible.posix.sysctl:
-    name: net.ipv4.conf.all.log_martians
-    value: "{{ sysctl_base_ip4_log_martians | bool | ternary('1', '0') }}"
-    sysctl_set: true
-    state: present
-    reload: true
-
-# honestly not sure why we need both, but that's a google for later
-- name: log martians default
-  ansible.posix.sysctl:
-    name: net.ipv4.conf.default.log_martians
-    value: "{{ sysctl_base_ip4_log_martians | bool | ternary('1', '0') }}"
-    sysctl_set: true
-    state: present
-    reload: true
-
-    # I don't know how to tune your router:  bring your own settings
-- name: "sysctl extra settings"
+- name: Configure router kernel settings
   ansible.posix.sysctl:
     name: "{{ item.key }}"
     value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-clammy-base.conf
     sysctl_set: true
     state: present
     reload: true
-  loop: "{{ sysctl_base_extra_settings | dict2items }}"
-  when: sysctl_base_extra_settings is defined
+  loop: "{{ _sysctl_base_settings | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# Debian 13 no longer loads /etc/sysctl.conf during boot. Migrate the
+# previously managed keys after the replacement drop-in has been written.
+- name: Inspect the legacy sysctl configuration
+  stat:
+    path: /etc/sysctl.conf
+  register: _sysctl_base_legacy_file
+
+- name: Remove managed settings from the legacy sysctl configuration
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    sysctl_file: /etc/sysctl.conf
+    state: absent
+    reload: false
+  loop: "{{ _sysctl_base_settings | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: _sysctl_base_legacy_file.stat.isreg | default(false)

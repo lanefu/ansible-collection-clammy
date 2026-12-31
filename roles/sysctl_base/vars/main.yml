@@ -1,2 +1,8 @@
 ---
-# vars file for sysctl_base
+_sysctl_base_defaults:
+  net.ipv4.conf.all.forwarding: "{{ sysctl_base_enable_ip4_forwarding | bool | ternary('1', '0') }}"
+  net.ipv6.conf.all.forwarding: "{{ sysctl_base_enable_ip6_forwarding | bool | ternary('1', '0') }}"
+  net.ipv4.conf.all.log_martians: "{{ sysctl_base_ip4_log_martians | bool | ternary('1', '0') }}"
+  # Include the default so newly created interfaces inherit the setting.
+  net.ipv4.conf.default.log_martians: "{{ sysctl_base_ip4_log_martians | bool | ternary('1', '0') }}"
+_sysctl_base_settings: "{{ _sysctl_base_defaults | combine(sysctl_base_extra_settings) }}"

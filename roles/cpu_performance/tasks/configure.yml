@@ -1,0 +1,50 @@
+---
+- name: Validate CPU performance policy
+  ansible.builtin.assert:
+    that:
+      - cpu_performance_governor is match('^[A-Za-z0-9_-]+\Z')
+      - cpu_performance_governor_settings is mapping
+    fail_msg: CPU governor must be a simple name and settings must be a mapping.
+
+- name: Validate CPU governor setting names and values
+  ansible.builtin.assert:
+    that:
+      - item.key is match('^[A-Za-z0-9_]+\Z')
+      - (item.value | string) is match('^[^\r\n]*\Z')
+    fail_msg: CPU governor settings must use simple sysfs names and single-line values.
+  loop: "{{ cpu_performance_governor_settings | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Install CPU performance tuning script
+  ansible.builtin.template:
+    src: apply_cpu_performance.sh.j2
+    dest: /usr/local/bin/ansible-cpu-performance
+    owner: root
+    group: root
+    mode: "0755"
+    validate: /bin/sh -n %s
+  become: true
+
+- name: Remove previous CPU performance script location
+  ansible.builtin.file:
+    path: /usr/local/libexec/ansible-cpu-performance
+    state: absent
+  become: true
+
+- name: Install CPU performance tuning unit
+  ansible.builtin.template:
+    src: cpu-performance.service.j2
+    dest: /etc/systemd/system/cpu-performance.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+
+- name: Apply CPU performance policy and enable it at boot
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: cpu-performance.service
+    enabled: true
+    state: started
+  become: true

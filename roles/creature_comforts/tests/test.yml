@@ -1,5 +1,6 @@
 ---
-- hosts: localhost
+- name: Exercise creature_comforts
+  hosts: localhost
   remote_user: root
   roles:
-    - creature_comforts
+    - lanefu.clammy.creature_comforts

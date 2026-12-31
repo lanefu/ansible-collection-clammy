@@ -1,13 +1,18 @@
-- debug:
-    msg: "{{ foomuuri_zone_map }}"
+---
+- name: Display the zone map
+  debug:
+    var: foomuuri_zone_map
 
-- debug: 
+- name: Display generated zone policy files
+  debug:
     msg: "{{ lookup('template', 'zone_policy.conf.j2') }}"
   loop: "{{ foomuuri_zone_policy | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
 
-- debug: 
+- name: Display generated configuration templates
+  debug:
     msg: "{{ lookup('template', 'template.conf.j2') }}"
   loop: "{{ foomuuri_templates | dict2items }}"
-#- debug:
-#    msg: "{{ item.key }} - {{ item.value.from_zone }}"
-#  loop: "{{ foomuuri_zone_policy | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"

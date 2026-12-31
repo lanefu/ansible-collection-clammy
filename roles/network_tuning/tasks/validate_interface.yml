@@ -1,0 +1,41 @@
+---
+- name: Validate network interface settings
+  ansible.builtin.assert:
+    that:
+      - _network_tuning_interface.key is match('^[A-Za-z0-9_.-]+\Z')
+      - _network_tuning_interface.value is mapping
+      - (_network_tuning_interface.value.offloads | default({})) is mapping
+      - (_network_tuning_interface.value.rings | default({})) is mapping
+      - (_network_tuning_interface.value.coalesce | default({})) is mapping
+      - >-
+        _network_tuning_interface.value.qdisc is not defined or
+        _network_tuning_interface.value.qdisc is match('^[A-Za-z0-9_-]+\Z')
+      - >-
+        _network_tuning_interface.value.txqueuelen is not defined or
+        (_network_tuning_interface.value.txqueuelen | string) is match('^[1-9][0-9]*\Z')
+    fail_msg: "Network tuning for {{ _network_tuning_interface.key }} needs a simple interface name and settings mappings."
+
+- name: Validate configured offloads
+  ansible.builtin.assert:
+    that:
+      - item.key in ['gro', 'gso', 'tso']
+      - (item.value | string | lower) in ['true', 'false', 'on', 'off']
+    fail_msg: "Offloads for {{ _network_tuning_interface.key }} must use gro, gso, or tso with an on/off value."
+  loop: "{{ _network_tuning_interface.value.offloads | default({}) | dict2items }}"
+
+- name: Validate configured ring sizes
+  ansible.builtin.assert:
+    that:
+      - item.key in ['rx', 'tx']
+      - (item.value | int) > 0
+      - (item.value | string) is match('^[0-9]+\Z')
+    fail_msg: "Ring settings for {{ _network_tuning_interface.key }} must use positive RX/TX frame counts."
+  loop: "{{ _network_tuning_interface.value.rings | default({}) | dict2items }}"
+
+- name: Validate configured TX coalescing
+  ansible.builtin.assert:
+    that:
+      - item.key == 'tx_usecs'
+      - (item.value | string) is match('^[0-9]+\Z')
+    fail_msg: "Only a numeric tx_usecs coalescing setting is supported for {{ _network_tuning_interface.key }}."
+  loop: "{{ _network_tuning_interface.value.coalesce | default({}) | dict2items }}"

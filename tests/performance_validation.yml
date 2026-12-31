@@ -1,0 +1,81 @@
+---
+- name: Disabled policies skip even if unused options are malformed
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    cpu_performance_governor_settings: malformed
+    irq_affinity_devices: malformed
+    network_tuning_interfaces: malformed
+  roles:
+    - lanefu.clammy.cpu_performance
+    - lanefu.clammy.irq_affinity
+    - lanefu.clammy.network_tuning
+
+- name: Invalid policies fail at the expected validation, without making changes
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - name: Reject CPU names containing line breaks
+      block:
+        - name: Run role
+          ansible.builtin.import_role:
+            name: lanefu.clammy.cpu_performance
+          vars:
+            cpu_performance_enabled: true
+            cpu_performance_governor: "ondemand\n"
+        - name: Ensure invalid policy was rejected
+          ansible.builtin.fail:
+            msg: Expected failure
+      rescue:
+        - name: Verify failure came from role validation
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task.name.endswith('Validate CPU performance policy')
+
+    - name: Reject malformed IRQ CPU lists
+      block:
+        - name: Run role
+          ansible.builtin.import_role:
+            name: lanefu.clammy.irq_affinity
+          vars:
+            irq_affinity_enabled: true
+            irq_affinity_disable_irqbalance: true
+            irq_affinity_devices:
+              eth0: "1-"
+        - name: Ensure invalid policy was rejected
+          ansible.builtin.fail:
+            msg: Expected failure
+      rescue:
+        - name: Verify failure came from role validation
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task.name.endswith('Validate IRQ affinity interface names and CPU lists')
+
+    - name: Reject an unsupported network setting, retaining its interface context
+      block:
+        - name: Run role
+          ansible.builtin.import_role:
+            name: lanefu.clammy.network_tuning
+          vars:
+            network_tuning_enabled: true
+            network_tuning_interfaces:
+              eth0:
+                offloads:
+                  tso: off
+              eth1:
+                rings:
+                  rx: 0
+        - name: Ensure invalid policy was rejected
+          ansible.builtin.fail:
+            msg: Expected failure
+      rescue:
+        - name: Verify failure came from role validation
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task.name.endswith('Validate configured ring sizes')
+              - "'eth1' in ansible_failed_result.results[0].msg"

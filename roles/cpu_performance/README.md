@@ -12,6 +12,12 @@ set. The role enables and starts `cpu-performance.service` during an Ansible
 run. The oneshot exits back to inactive after applying the settings, so a
 later Ansible run reapplies them. The same unit applies the policy at boot.
 
+## Requirements
+
+A Linux host with systemd and a kernel exposing cpufreq policies. The unit
+checks for CPU frequency control before starting, so a guest without cpufreq
+will skip runtime application. Ansible requires privilege escalation.
+
 ## Variables
 
 | Variable | Default | Purpose |
