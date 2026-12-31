@@ -1,4 +1,8 @@
 ---
+- name: Load modules required by configured sysctls
+  ansible.builtin.include_tasks: modules.yml
+  when: sysctl_base_modules | length > 0
+
 - name: Configure router kernel settings
   ansible.posix.sysctl:
     name: "{{ item.key }}"

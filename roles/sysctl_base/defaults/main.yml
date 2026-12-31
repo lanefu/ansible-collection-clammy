@@ -3,6 +3,9 @@ sysctl_base_enable_ip4_forwarding: true
 sysctl_base_enable_ip6_forwarding: true
 sysctl_base_ip4_log_martians: true
 
+# Modules that must be loaded before applying their sysctl settings.
+sysctl_base_modules: []
+
 # Additional settings override the base values when the keys overlap.
 # Example:
 # sysctl_base_extra_settings:

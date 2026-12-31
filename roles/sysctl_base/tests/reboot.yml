@@ -1,0 +1,65 @@
+---
+# Run only on a disposable systemd Linux guest with the nf_conntrack module.
+- name: Verify required sysctl modules and settings survive a reboot
+  hosts: sysctl_base_reboot_test
+  become: true
+  vars:
+    sysctl_base_modules:
+      - nf_conntrack
+    sysctl_base_extra_settings:
+      net.netfilter.nf_conntrack_udp_timeout: '60'
+      net.core.netdev_budget: '600'
+    expected_sysctl_values:
+      net.ipv4.conf.all.forwarding: '1'
+      net.ipv6.conf.all.forwarding: '1'
+      net.ipv4.conf.all.log_martians: '1'
+      net.ipv4.conf.default.log_martians: '1'
+      net.netfilter.nf_conntrack_udp_timeout: '60'
+      net.core.netdev_budget: '600'
+  pre_tasks:
+    - name: Require one disposable systemd test guest
+      ansible.builtin.assert:
+        that:
+          - groups['sysctl_base_reboot_test'] | length == 1
+          - ansible_facts.hostname is match('^router-test-[0-9]+$')
+          - ansible_facts.service_mgr == 'systemd'
+        fail_msg: This test applies kernel settings and reboots a disposable guest.
+  tasks:
+    - name: Configure router sysctls
+      ansible.builtin.import_role:
+        name: lanefu.clammy.sysctl_base
+
+    - name: Reboot the test guest
+      ansible.builtin.reboot:
+        reboot_timeout: 240
+
+    - name: Read persistent module configuration
+      ansible.builtin.slurp:
+        src: /etc/modules-load.d/90-clammy-sysctl.conf
+      register: module_config
+
+    - name: Check that connection tracking is loaded
+      ansible.builtin.stat:
+        path: /sys/module/nf_conntrack
+      register: conntrack_module
+
+    - name: Verify systemd-sysctl completed after boot
+      ansible.builtin.command: systemctl show systemd-sysctl.service --property=Result --value
+      register: sysctl_result
+      changed_when: false
+
+    - name: Assert module persistence and boot-time sysctl success
+      ansible.builtin.assert:
+        that:
+          - module_config.content | b64decode == 'nf_conntrack\n'
+          - conntrack_module.stat.isdir | default(false)
+          - sysctl_result.stdout == 'success'
+
+    - name: Verify live sysctl values before any reapplication
+      ansible.builtin.command: "sysctl -n {{ item.key }}"
+      loop: "{{ expected_sysctl_values | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: actual_sysctl
+      changed_when: false
+      failed_when: actual_sysctl.stdout != item.value

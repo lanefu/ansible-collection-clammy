@@ -1,0 +1,25 @@
+---
+- name: Validate required kernel module names
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item is match('^[A-Za-z0-9_][A-Za-z0-9_-]*\Z')
+    fail_msg: Required kernel modules must use simple Linux module names.
+  loop: "{{ sysctl_base_modules }}"
+
+- name: Load required kernel modules
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+    persistent: disabled
+  loop: "{{ sysctl_base_modules }}"
+
+# systemd-sysctl runs after systemd-modules-load. Keep its required modules
+# in a dedicated file and preserve other module parameters and configuration.
+- name: Persist required modules for systemd-sysctl
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/90-clammy-sysctl.conf
+    content: "{{ sysctl_base_modules | join('\n') }}\n"
+    owner: root
+    group: root
+    mode: '0644'
