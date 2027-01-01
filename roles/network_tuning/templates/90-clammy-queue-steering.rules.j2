@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Apply the static zero policy when a device appears or acquires its final name.
+{% for interface in network_tuning_unsteered_interfaces %}
+SUBSYSTEM=="net", ACTION=="add|move", KERNEL=="{{ interface }}", RUN+="/usr/local/bin/ansible-disable-queue-steering {{ interface }}"
+{% endfor %}

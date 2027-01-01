@@ -1,0 +1,38 @@
+#!/bin/sh
+# {{ ansible_managed }}
+set -eu
+
+# Some single-queue devices expose xps_cpus but return ENOENT when read.
+disable_attribute() {
+    path="$1"
+    [ -e "$path" ] || return 0
+    if ! current=$(cat "$path" 2>/dev/null); then
+        case "$path" in
+            */xps_cpus) return 0 ;;
+            *) echo "Cannot read $path" >&2; return 1 ;;
+        esac
+    fi
+    if [ -n "$(printf '%s' "$current" | tr -d '0,')" ]; then
+        printf '0\n' > "$path"
+    fi
+    current=$(cat "$path")
+    if [ -n "$(printf '%s' "$current" | tr -d '0,')" ]; then
+        echo "Queue steering remains enabled at $path: $current" >&2
+        return 1
+    fi
+}
+
+if [ "$#" -eq 0 ]; then
+    set --{% for interface in network_tuning_unsteered_interfaces %} {{ interface | quote }}{% endfor %}
+
+fi
+for interface in "$@"; do
+    for queue in /sys/class/net/"$interface"/queues/rx-*; do
+        disable_attribute "$queue/rps_cpus"
+        disable_attribute "$queue/rps_flow_cnt"
+    done
+    for queue in /sys/class/net/"$interface"/queues/tx-*; do
+        disable_attribute "$queue/xps_cpus"
+        disable_attribute "$queue/xps_rxqs"
+    done
+done

@@ -42,3 +42,19 @@ network_tuning_interfaces:
     rings: { rx: 256, tx: 256 }
     offloads: { tso: "off", gso: "off", gro: "off" }
 ```
+
+Set `network_tuning_unsteered_interfaces` to explicitly disable RPS CPU
+masks, per-queue RFS flow counts, and available XPS CPU/RX queue masks.
+The default empty list leaves queue steering unmanaged. Missing or
+unsupported attributes are skipped where the kernel does not provide
+a usable interface. A boot-time apply handles existing devices; exact-name
+udev add/move rules handle delayed creation and recreation, including
+WireGuard tunnels. The global RFS socket table size remains unmanaged.
+
+```yaml
+network_tuning_unsteered_interfaces:
+  - wan
+  - lan1
+  - lan2
+  - backhaul0
+```

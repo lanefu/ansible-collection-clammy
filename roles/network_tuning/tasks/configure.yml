@@ -3,7 +3,10 @@
   ansible.builtin.assert:
     that:
       - network_tuning_interfaces is mapping
-      - network_tuning_interfaces | length > 0
+      - network_tuning_unsteered_interfaces is sequence
+      - network_tuning_unsteered_interfaces is not string
+      - network_tuning_unsteered_interfaces is not mapping
+      - network_tuning_interfaces | length > 0 or network_tuning_unsteered_interfaces | length > 0
     fail_msg: An enabled network tuning profile needs at least one interface.
 
 - name: Validate each network tuning interface
@@ -12,6 +15,49 @@
   loop_control:
     loop_var: _network_tuning_interface
     label: "{{ _network_tuning_interface.key }}"
+
+- name: Validate unsteered interface names
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item is match('^[A-Za-z0-9_.-]+\Z')
+    fail_msg: Queue steering requires simple interface names.
+  loop: "{{ network_tuning_unsteered_interfaces }}"
+
+- name: Install static queue steering helper
+  ansible.builtin.template:
+    src: disable_queue_steering.sh.j2
+    dest: /usr/local/bin/ansible-disable-queue-steering
+    owner: root
+    group: root
+    mode: "0755"
+    validate: /bin/sh -n %s
+  become: true
+  when: network_tuning_unsteered_interfaces | length > 0
+
+- name: Install queue steering device creation rules
+  ansible.builtin.template:
+    src: 90-clammy-queue-steering.rules.j2
+    dest: /etc/udev/rules.d/90-clammy-queue-steering.rules
+    owner: root
+    group: root
+    mode: "0644"
+  register: _network_tuning_udev_rules
+  become: true
+  when: network_tuning_unsteered_interfaces | length > 0
+
+- name: Remove queue steering device creation rules when unused
+  ansible.builtin.file:
+    path: /etc/udev/rules.d/90-clammy-queue-steering.rules
+    state: absent
+  register: _network_tuning_udev_removed
+  become: true
+  when: network_tuning_unsteered_interfaces | length == 0
+
+- name: Reload queue steering udev rules
+  ansible.builtin.command: udevadm control --reload-rules
+  become: true
+  when: _network_tuning_udev_rules is changed or _network_tuning_udev_removed is changed
 
 - name: Install per-interface network tuning helper
   ansible.builtin.template:

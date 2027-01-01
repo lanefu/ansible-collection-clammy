@@ -1,3 +1,5 @@
 ---
 network_tuning_enabled: false
 network_tuning_interfaces: {}
+# Interfaces whose software packet steering is explicitly disabled.
+network_tuning_unsteered_interfaces: []

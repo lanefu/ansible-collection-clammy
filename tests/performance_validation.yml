@@ -79,3 +79,21 @@
             that:
               - ansible_failed_task.name.endswith('Validate configured ring sizes')
               - "'eth1' in ansible_failed_result.results[0].msg"
+
+    - name: Reject malformed queue steering interface names
+      block:
+        - name: Run role
+          ansible.builtin.import_role:
+            name: lanefu.clammy.network_tuning
+          vars:
+            network_tuning_enabled: true
+            network_tuning_unsteered_interfaces:
+              - "../eth0"
+        - name: Ensure invalid policy was rejected
+          ansible.builtin.fail:
+            msg: Expected failure
+      rescue:
+        - name: Verify failure came from role validation
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task.name.endswith('Validate unsteered interface names')
